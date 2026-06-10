@@ -54,7 +54,7 @@ builder.Services.AddDbContext<VortexDbContext>(o => o.UseNpgsql(centralDataSourc
 // ── MongoDB ──────────────────────────────────────────────────────────────────
 var mongoClient = new MongoClient(builder.Configuration.GetConnectionString("Mongo")!);
 builder.Services.AddSingleton<IMongoDatabase>(
-    mongoClient.GetDatabase(builder.Configuration["Mongo__Database"]!));
+    mongoClient.GetDatabase(builder.Configuration["Mongo:Database"]!));
 
 // ── Redis ────────────────────────────────────────────────────────────────────
 builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
