@@ -27,7 +27,7 @@ jobs:
             echo ">>> Clonando repositorio desde cero..."
             rm -rf "$APP_DIR"
             mkdir -p "$APP_DIR"
-            git clone -b develop https://github.com/hackaton-riwi/vortex-backend.git "$APP_DIR"
+            git clone -b develop https://${{ secrets.GH_TOKEN }}@github.com/hackaton-riwi/vortex-backend.git "$APP_DIR"
           else
             echo ">>> Actualizando repositorio..."
             cd "$APP_DIR"
