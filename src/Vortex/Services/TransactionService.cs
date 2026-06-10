@@ -208,7 +208,7 @@ public class TransactionService : ITransactionService
     {
         var query = _db.Transactions.AsNoTracking().AsQueryable();
 
-        if (role == "client")
+        if (role.Equals("Cliente", StringComparison.OrdinalIgnoreCase))
         {
             var userAccountIds = await _db.Accounts
                 .AsNoTracking()

@@ -58,7 +58,7 @@ public class TransactionsController : ControllerBase
         if (!Guid.TryParse(userIdClaim, out var userId))
             return Unauthorized(ApiResponse<object>.Fail("UNAUTHORIZED", "Invalid user token."));
 
-        var role = User.FindFirst("role")?.Value ?? "client";
+        var role = User.FindFirst("role")?.Value ?? "Cliente";
 
         var result = await _service.GetTransactionsAsync(request, userId, role);
         return Ok(ApiResponse<PagedTransactionsResponse>.Ok(result));
