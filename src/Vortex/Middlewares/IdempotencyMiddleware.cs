@@ -15,6 +15,9 @@ public class IdempotencyMiddleware
         new(StringComparer.OrdinalIgnoreCase) { "POST", "PUT", "PATCH", "DELETE" };
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
+    private static readonly string[] SkippedPrefixes =
+        ["/api/v1/auth", "/swagger", "/api/v1/health"];
+
     private readonly RequestDelegate        _next;
     private readonly IConnectionMultiplexer _redis;
 
@@ -26,7 +29,9 @@ public class IdempotencyMiddleware
 
     public async Task InvokeAsync(HttpContext context)
     {
-        if (!MutableMethods.Contains(context.Request.Method))
+        var path = context.Request.Path.Value ?? string.Empty;
+        if (!MutableMethods.Contains(context.Request.Method) ||
+            SkippedPrefixes.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
         {
             await _next(context);
             return;
