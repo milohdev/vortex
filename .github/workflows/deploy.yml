@@ -53,10 +53,10 @@ jobs:
 
           # 3. Levantar servicios
           echo ">>> Building and starting containers..."
-          docker compose down || true
-          docker compose up -d --build
+          docker-compose down || true
+          docker-compose up -d --build
 
           # 4. Verificar que la API responde
           echo ">>> Esperando que la API arranque..."
           sleep 15
-          curl -f http://localhost:8080/api/v1/health || echo "WARN: Health check failed, revisa los logs con: docker compose logs api"
+          curl -f http://localhost:8080/api/v1/health || echo "WARN: Health check failed, revisa los logs con: docker-compose logs api"
