@@ -8,9 +8,9 @@ public class Transaction
     public TransactionType Type { get; set; }
     public TransactionStatus Status { get; set; }
     public decimal OriginalAmount { get; set; }
-    public CurrencyType OriginalCurrency { get; set; }
+    public Currency OriginalCurrency { get; set; }
     public decimal ConvertedAmount { get; set; }
-    public CurrencyType DestCurrency { get; set; }
+    public Currency DestCurrency { get; set; }
     public decimal ExchangeRate { get; set; }
     public decimal Commission { get; set; }
     public Guid? SourceAccountId { get; set; }

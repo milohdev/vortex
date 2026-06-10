@@ -290,11 +290,11 @@ public class TransactionService : ITransactionService
         Guid?           sourceAccountId,
         Guid?           destAccountId,
         decimal         amount,
-        CurrencyType    originalCurrency,
+        Currency    originalCurrency,
         decimal         commission,
         decimal         exchangeRate,
         decimal         convertedAmount,
-        CurrencyType    destCurrency,
+        Currency    destCurrency,
         Guid            idempotencyKey,
         Guid            correlationId)
     {

@@ -42,7 +42,7 @@ public class DataSeeder
             Name = "Cooperativa Alfa",
             Slug = "alfa",
             ConnectionString = tenantConnStr,
-            MainCurrency = CurrencyType.COP,
+            MainCurrency = Currency.COP,
             MaxTransactionLimit = 10_000_000,
             CommissionType = CommissionType.Percentage,
             CommissionValue = 1.5m,

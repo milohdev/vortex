@@ -8,7 +8,7 @@ public class Tenant
     public string Name { get; set; } = default!;
     public string Slug { get; set; } = default!;
     public string ConnectionString { get; set; } = default!;
-    public CurrencyType MainCurrency { get; set; }
+    public Currency MainCurrency { get; set; }
     public decimal MaxTransactionLimit { get; set; }
     public CommissionType CommissionType { get; set; }
     public decimal CommissionValue { get; set; }

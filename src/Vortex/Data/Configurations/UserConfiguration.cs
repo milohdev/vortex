@@ -18,9 +18,12 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.PasswordHash).HasColumnName("password_hash").IsRequired();
         builder.Property(u => u.FirstName).HasColumnName("first_name").IsRequired().HasMaxLength(100);
         builder.Property(u => u.LastName).HasColumnName("last_name").IsRequired().HasMaxLength(100);
-        // DB stores lowercase ('admin','client')
+        // DB stores 'admin'/'client'; C# enum is Administrador/Cliente
         builder.Property(u => u.Role).HasColumnName("role")
-            .HasConversion(v => v.ToString().ToLower(), v => Enum.Parse<UserRole>(v, true));
+            .HasConversion(
+                v => v == UserRole.Administrador ? "admin" : "client",
+                v => v.Equals("admin", StringComparison.OrdinalIgnoreCase)
+                    ? UserRole.Administrador : UserRole.Cliente);
         builder.Property(u => u.IsActive).HasColumnName("is_active").HasDefaultValue(true);
         builder.Property(u => u.CreatedAt).HasColumnName("created_at");
         builder.Property(u => u.UpdatedAt).HasColumnName("updated_at");

@@ -7,9 +7,9 @@ public class TransactionResponse
     public Guid         Id               { get; set; }
     public string       Type             { get; set; } = "";
     public decimal      OriginalAmount   { get; set; }
-    public CurrencyType OriginalCurrency { get; set; }
+    public Currency OriginalCurrency { get; set; }
     public decimal?     ConvertedAmount  { get; set; }
-    public CurrencyType DestCurrency     { get; set; }
+    public Currency DestCurrency     { get; set; }
     public decimal?     ExchangeRate     { get; set; }
     public decimal      Commission       { get; set; }
     public string       Status           { get; set; } = "";
