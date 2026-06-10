@@ -87,7 +87,7 @@ public class DataSeeder
                 Password:  "Admin1234!",
                 FirstName: "Admin",
                 LastName:  "Alfa",
-                Role:      UserRole.Admin,
+                Role:      UserRole.Administrador,
                 Accounts:  []
             ),
             new(
@@ -95,7 +95,7 @@ public class DataSeeder
                 Password:  "Cliente1234!",
                 FirstName: "Cliente1",
                 LastName:  "Alfa",
-                Role:      UserRole.Client,
+                Role:      UserRole.Cliente,
                 Accounts:
                 [
                     new("10001", Currency.COP, 1_000_000m),
@@ -107,7 +107,7 @@ public class DataSeeder
                 Password:  "Cliente1234!",
                 FirstName: "Cliente2",
                 LastName:  "Alfa",
-                Role:      UserRole.Client,
+                Role:      UserRole.Cliente,
                 Accounts:
                 [
                     new("10003", Currency.COP, 2_500_000m),
@@ -123,7 +123,7 @@ public class DataSeeder
                 Password:  "Admin1234!",
                 FirstName: "Admin",
                 LastName:  "Beta",
-                Role:      UserRole.Admin,
+                Role:      UserRole.Administrador,
                 Accounts:  []
             ),
             new(
@@ -131,7 +131,7 @@ public class DataSeeder
                 Password:  "Cliente1234!",
                 FirstName: "Cliente1",
                 LastName:  "Beta",
-                Role:      UserRole.Client,
+                Role:      UserRole.Cliente,
                 Accounts:
                 [
                     new("20001", Currency.USD, 1000m),
@@ -143,7 +143,7 @@ public class DataSeeder
                 Password:  "Cliente1234!",
                 FirstName: "Cliente2",
                 LastName:  "Beta",
-                Role:      UserRole.Client,
+                Role:      UserRole.Cliente,
                 Accounts:
                 [
                     new("20003", Currency.USD, 250m),
@@ -159,7 +159,10 @@ public class DataSeeder
     private async Task SeedTenantAsync(string connectionString, SeedUser[] users)
     {
         var dataSource = _dataSourceCache.GetOrCreate(connectionString);
-        using var db   = new TenantDbContext(dataSource);
+        var options    = new DbContextOptionsBuilder<TenantDbContext>()
+                             .UseNpgsql(dataSource)
+                             .Options;
+        using var db   = new TenantDbContext(options);
 
         foreach (var seedUser in users)
         {
