@@ -7,6 +7,7 @@ public class CreateAccountRequestValidator : AbstractValidator<CreateAccountRequ
 {
     public CreateAccountRequestValidator()
     {
-        RuleFor(x => x.Currency).IsInEnum();
+        RuleFor(x => x.UserId).NotEmpty().WithMessage("UserId is required.");
+        RuleFor(x => x.Currency).IsInEnum().WithMessage("Currency must be COP, USD, or EUR.");
     }
 }

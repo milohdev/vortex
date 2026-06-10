@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using Npgsql;
 using StackExchange.Redis;
 using System.Text;
@@ -22,7 +23,24 @@ var jwtSecret                = builder.Configuration["Jwt:Secret"]!;
 
 builder.Services.AddControllers();
 builder.Services.AddSwaggerGen(c =>
-    c.SwaggerDoc("v1", new() { Title = "Vortex API", Version = "v1" }));
+{
+    c.SwaggerDoc("v1", new() { Title = "Vortex API", Version = "v1" });
+
+    var scheme = new OpenApiSecurityScheme
+    {
+        Name         = "Authorization de JWT",
+        Type         = SecuritySchemeType.Http,
+        Scheme       = "bearer",
+        BearerFormat = "JWT",
+        In           = ParameterLocation.Header,
+        Description  = "Paste your JWT token here (without the 'Bearer ' prefix)."
+    };
+    c.AddSecurityDefinition("Bearer", scheme);
+    c.AddSecurityRequirement(_ => new OpenApiSecurityRequirement
+    {
+        { new OpenApiSecuritySchemeReference("Bearer", null), new List<string>() }
+    });
+});
 
 // ── Central DB (bankos_central) — fixed connection string ────────────────────
 var centralDataSource = new NpgsqlDataSourceBuilder(centralConnectionString)
