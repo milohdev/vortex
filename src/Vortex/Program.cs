@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Npgsql;
@@ -79,7 +80,10 @@ builder.Services.AddScoped<TenantDbContext>(sp =>
     var tenantCtx  = sp.GetRequiredService<ITenantContext>();
     var cache      = sp.GetRequiredService<TenantDataSourceCache>();
     var dataSource = cache.GetOrCreate(tenantCtx.ConnectionString);
-    return new TenantDbContext(dataSource);
+    var options    = new DbContextOptionsBuilder<TenantDbContext>()
+                         .UseNpgsql(dataSource)
+                         .Options;
+    return new TenantDbContext(options);
 });
 
 // ── Services ─────────────────────────────────────────────────────────────────
