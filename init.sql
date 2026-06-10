@@ -23,7 +23,7 @@ CREATE TABLE tenants (
     connection_string     VARCHAR(500)  NOT NULL,
     is_active             BOOLEAN       NOT NULL DEFAULT true,
     created_at            TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
-    updated_at            TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    updated_at            TIMESTAMPTZ   NULL,
 
     CONSTRAINT uq_tenants_slug UNIQUE (slug)
 );
@@ -42,7 +42,7 @@ CREATE TABLE users (
     role           VARCHAR(50)  NOT NULL DEFAULT 'client',
     is_active      BOOLEAN      NOT NULL DEFAULT true,
     created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    updated_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at     TIMESTAMPTZ  NULL,
     CONSTRAINT uq_users_email UNIQUE (email)
 );
 
@@ -54,7 +54,7 @@ CREATE TABLE accounts (
     balance         DECIMAL(18,2) NOT NULL DEFAULT 0,
     status          VARCHAR(50)   NOT NULL DEFAULT 'active',
     created_at      TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
-    updated_at      TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ   NULL,
     CONSTRAINT fk_accounts_user   FOREIGN KEY (user_id) REFERENCES users (id),
     CONSTRAINT uq_accounts_number UNIQUE (account_number),
     CONSTRAINT chk_accounts_balance CHECK (balance >= 0)
@@ -104,7 +104,7 @@ CREATE TABLE users (
     role           VARCHAR(50)  NOT NULL DEFAULT 'client',
     is_active      BOOLEAN      NOT NULL DEFAULT true,
     created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    updated_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at     TIMESTAMPTZ  NULL,
     CONSTRAINT uq_users_email UNIQUE (email)
 );
 
@@ -116,7 +116,7 @@ CREATE TABLE accounts (
     balance         DECIMAL(18,2) NOT NULL DEFAULT 0,
     status          VARCHAR(50)   NOT NULL DEFAULT 'active',
     created_at      TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
-    updated_at      TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ   NULL,
     CONSTRAINT fk_accounts_user   FOREIGN KEY (user_id) REFERENCES users (id),
     CONSTRAINT uq_accounts_number UNIQUE (account_number),
     CONSTRAINT chk_accounts_balance CHECK (balance >= 0)
