@@ -5,50 +5,106 @@ using Vortex.DTOs.Response;
 
 namespace Vortex.Middlewares;
 
-public class IdempotencyMiddleware(RequestDelegate next, IConnectionMultiplexer redis)
+public class IdempotencyMiddleware
 {
-    private static readonly string[] IdempotentMethods = ["POST", "PUT", "PATCH"];
+    private const string HeaderName      = "Idempotency-Key";
+    private const string InProgress      = "in-progress";
+    private const string CompletedPrefix = "completed:";
+    private static readonly TimeSpan Ttl = TimeSpan.FromHours(24);
+    private static readonly HashSet<string> MutableMethods =
+        new(StringComparer.OrdinalIgnoreCase) { "POST", "PUT", "PATCH", "DELETE" };
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    private readonly RequestDelegate        _next;
+    private readonly IConnectionMultiplexer _redis;
+
+    public IdempotencyMiddleware(RequestDelegate next, IConnectionMultiplexer redis)
+    {
+        _next  = next;
+        _redis = redis;
+    }
 
     public async Task InvokeAsync(HttpContext context)
     {
-        if (!IdempotentMethods.Contains(context.Request.Method))
+        if (!MutableMethods.Contains(context.Request.Method))
         {
-            await next(context);
+            await _next(context);
             return;
         }
 
-        var idempotencyKey = context.Request.Headers["Idempotency-Key"].FirstOrDefault();
-        if (string.IsNullOrEmpty(idempotencyKey))
+        var idempotencyKey = context.Request.Headers[HeaderName].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(idempotencyKey))
         {
-            await next(context);
+            await WriteApiResponseAsync(context, StatusCodes.Status400BadRequest,
+                ApiResponse<object>.Fail("MISSING_IDEMPOTENCY_KEY", "Header Idempotency-Key is required"));
             return;
         }
 
-        var db = redis.GetDatabase();
-        var cacheKey = $"idempotency:{idempotencyKey}";
+        var tenantId = context.User.FindFirst("tenant_id")?.Value ?? "anon";
+        var userId   = context.User.FindFirst("user_id")?.Value   ?? "anon";
+        var redisKey = $"idempotency:{tenantId}:{userId}:{idempotencyKey}";
 
-        var cached = await db.StringGetAsync(cacheKey);
-        if (cached.HasValue)
+        var db       = _redis.GetDatabase();
+        var acquired = await db.StringSetAsync(redisKey, InProgress, Ttl, When.NotExists);
+
+        if (!acquired)
         {
-            context.Response.StatusCode = StatusCodes.Status200OK;
-            context.Response.ContentType = "application/json";
-            await context.Response.WriteAsync(cached!);
+            var existing = await db.StringGetAsync(redisKey);
+            if (existing.HasValue && ((string)existing!).StartsWith(CompletedPrefix, StringComparison.Ordinal))
+            {
+                await ReplayCachedResponseAsync(context, (string)existing!);
+                return;
+            }
+
+            await WriteApiResponseAsync(context, StatusCodes.Status409Conflict,
+                ApiResponse<object>.Fail("CONFLICT", "Transaction is already being processed"));
             return;
         }
 
-        var bodyStream = new MemoryStream();
         var originalBody = context.Response.Body;
-        context.Response.Body = bodyStream;
+        using var buffer = new MemoryStream();
+        context.Response.Body = buffer;
 
-        await next(context);
+        try
+        {
+            await _next(context);
+        }
+        catch
+        {
+            await db.KeyDeleteAsync(redisKey);
+            context.Response.Body = originalBody;
+            throw;
+        }
 
-        bodyStream.Seek(0, SeekOrigin.Begin);
-        var responseBody = await new StreamReader(bodyStream).ReadToEndAsync();
-        bodyStream.Seek(0, SeekOrigin.Begin);
-        await bodyStream.CopyToAsync(originalBody);
+        buffer.Position = 0;
+        var responseBody = await new StreamReader(buffer).ReadToEndAsync();
+        var statusCode   = context.Response.StatusCode;
+
+        if (statusCode is >= 200 and < 300)
+            await db.StringSetAsync(redisKey, $"{CompletedPrefix}{statusCode}:{responseBody}", Ttl);
+        else
+            await db.KeyDeleteAsync(redisKey);
+
         context.Response.Body = originalBody;
+        buffer.Position = 0;
+        await buffer.CopyToAsync(originalBody);
+    }
 
-        if (context.Response.StatusCode is >= 200 and < 300)
-            await db.StringSetAsync(cacheKey, responseBody, TimeSpan.FromHours(24));
+    private static async Task ReplayCachedResponseAsync(HttpContext context, string cached)
+    {
+        var firstColon = cached.IndexOf(':', CompletedPrefix.Length);
+        var statusCode = int.Parse(cached[CompletedPrefix.Length..firstColon]);
+        var body       = cached[(firstColon + 1)..];
+
+        context.Response.StatusCode  = statusCode;
+        context.Response.ContentType = "application/json";
+        await context.Response.WriteAsync(body, Encoding.UTF8);
+    }
+
+    private static async Task WriteApiResponseAsync(HttpContext context, int status, ApiResponse<object> response)
+    {
+        context.Response.StatusCode  = status;
+        context.Response.ContentType = "application/json";
+        await context.Response.WriteAsJsonAsync(response, JsonOptions);
     }
 }

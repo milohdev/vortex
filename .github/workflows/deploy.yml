@@ -1,0 +1,62 @@
+name: Deploy to VPC
+on:
+  push:
+    branches: [ develop ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Deploy and Build inside VPC via SSH
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.SERVER_HOST }}
+        username: ${{ secrets.SERVER_USER }}
+        key: ${{ secrets.SSH_PRIVATE_KEY }}
+        script: |
+          set -e
+
+          APP_DIR="$HOME/app/vortex-backend"
+
+          # 1. Clonar o actualizar el repo
+          if [ ! -d "$APP_DIR/.git" ]; then
+            echo ">>> Clonando repositorio desde cero..."
+            rm -rf "$APP_DIR"
+            mkdir -p "$APP_DIR"
+            git clone -b develop https://${{ secrets.GH_TOKEN }}@github.com/hackaton-riwi/vortex-backend.git "$APP_DIR"
+          else
+            echo ">>> Actualizando repositorio..."
+            cd "$APP_DIR"
+            git fetch origin
+            git checkout develop
+            git reset --hard origin/develop
+          fi
+
+          cd "$APP_DIR"
+
+          # 2. Crear .env si no existe
+          if [ ! -f ".env" ]; then
+            echo ">>> Creando .env..."
+            echo "POSTGRES_USER=vortex_admin" > .env
+            echo "POSTGRES_PASSWORD=vortex_secure_pass_123" >> .env
+            echo "POSTGRES_DB=vortex_db" >> .env
+            echo "MONGO_USER=vortex_mongo_admin" >> .env
+            echo "MONGO_PASSWORD=vortex_mongo_pass_123" >> .env
+            echo "MONGO_DB=vortex_audit_logs" >> .env
+            echo "ASPNETCORE_ENVIRONMENT=Production" >> .env
+            echo "JWT_SECRET=un_secreto_super_largo_y_seguro_de_al_menos_32_caracteres" >> .env
+          fi
+
+          # 3. Levantar servicios
+          echo ">>> Building and starting containers..."
+          docker-compose down || true
+          docker-compose up -d --build
+
+          # 4. Verificar que la API responde
+          echo ">>> Esperando que la API arranque..."
+          sleep 15
+          curl -f http://localhost:8080/api/v1/health || echo "WARN: Health check failed, revisa los logs con: docker-compose logs api"

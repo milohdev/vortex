@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Vortex.Enums;
 using Vortex.Models;
 
 namespace Vortex.Data.Configurations;
@@ -17,7 +18,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.PasswordHash).HasColumnName("password_hash").IsRequired();
         builder.Property(u => u.FirstName).HasColumnName("first_name").IsRequired().HasMaxLength(100);
         builder.Property(u => u.LastName).HasColumnName("last_name").IsRequired().HasMaxLength(100);
-        builder.Property(u => u.Role).HasColumnName("role").HasConversion<string>();
+        // DB stores lowercase ('admin','client')
+        builder.Property(u => u.Role).HasColumnName("role")
+            .HasConversion(v => v.ToString().ToLower(), v => Enum.Parse<UserRole>(v, true));
         builder.Property(u => u.IsActive).HasColumnName("is_active").HasDefaultValue(true);
         builder.Property(u => u.CreatedAt).HasColumnName("created_at");
         builder.Property(u => u.UpdatedAt).HasColumnName("updated_at");

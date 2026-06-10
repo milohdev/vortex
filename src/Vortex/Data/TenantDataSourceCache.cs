@@ -7,9 +7,7 @@ public class TenantDataSourceCache
 {
     private readonly ConcurrentDictionary<string, NpgsqlDataSource> _cache = new();
 
-    public NpgsqlDataSource GetOrCreate(string connectionString)
-    {
-        return _cache.GetOrAdd(connectionString, cs =>
+    public NpgsqlDataSource GetOrCreate(string connectionString) =>
+        _cache.GetOrAdd(connectionString, cs =>
             new NpgsqlDataSourceBuilder(cs).Build());
-    }
 }
