@@ -6,6 +6,8 @@ public class TransactionResponse
 {
     public Guid      Id               { get; set; }
     public string    Type             { get; set; } = "";
+    public Guid?     SourceAccountId  { get; set; }
+    public Guid?     DestAccountId    { get; set; }
     public decimal   OriginalAmount   { get; set; }
     public Currency  OriginalCurrency { get; set; }
     public decimal?  ConvertedAmount  { get; set; }
