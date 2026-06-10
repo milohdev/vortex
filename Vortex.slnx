@@ -3,9 +3,6 @@
     <File Path="compose.yaml" />
   </Folder>
   <Folder Name="/src/">
-    <Project Path="src/Vortex.API/Vortex.API.csproj" />
-    <Project Path="src/Vortex.Application/Vortex.Application.csproj" />
-    <Project Path="src/Vortex.Domain/Vortex.Domain.csproj" />
-    <Project Path="src/Vortex.Infrastructure/Vortex.Infrastructure.csproj" />
+    <Project Path="src/Vortex/Vortex.csproj" />
   </Folder>
 </Solution>

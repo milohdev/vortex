@@ -54,7 +54,7 @@ services:
   api:
     build:
       context: .
-      dockerfile: src/Vortex.API/Dockerfile
+      dockerfile: src/Vortex/Dockerfile
     container_name: vortex-api
     restart: unless-stopped
     ports:
