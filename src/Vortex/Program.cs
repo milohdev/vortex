@@ -6,6 +6,7 @@ using Npgsql;
 using StackExchange.Redis;
 using System.Text;
 using Vortex.Data;
+using Vortex.Data.Seed;
 using Vortex.Enums;
 using Vortex.Interfaces;
 using Vortex.Mappings;
@@ -66,6 +67,7 @@ builder.Services.AddScoped<ITransactionService, TransactionService>();
 builder.Services.AddScoped<ITenantService,     TenantService>();
 builder.Services.AddScoped<IAuditService,      AuditService>();
 builder.Services.AddScoped<RedisIdempotencyService>();
+builder.Services.AddScoped<DataSeeder>();
 builder.Services.AddHttpClient<WebhookService>();
 
 // ── Validators & AutoMapper ───────────────────────────────────────────────────
@@ -87,5 +89,11 @@ app.UseMiddleware<IdempotencyMiddleware>();
 app.UseMiddleware<RateLimitingMiddleware>();
 
 app.MapControllers();
+
+using (var scope = app.Services.CreateScope())
+{
+    var seeder = scope.ServiceProvider.GetRequiredService<DataSeeder>();
+    await seeder.SeedAsync();
+}
 
 app.Run();
