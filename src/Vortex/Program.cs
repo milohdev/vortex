@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using StackExchange.Redis;
 using Vortex.Data;
+using Vortex.Data.Seed;
 using Vortex.Interfaces;
 using Vortex.Mappings;
 using Vortex.Middlewares;
