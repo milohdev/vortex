@@ -1,8 +1,10 @@
+using NpgsqlTypes;
+
 namespace Vortex.Enums;
 
 public enum TransactionType
 {
-    Deposit,
-    Withdrawal,
-    Transfer
+    [PgName("deposit")]    Deposit,
+    [PgName("withdrawal")] Withdrawal,
+    [PgName("transfer")]   Transfer
 }

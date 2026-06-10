@@ -5,4 +5,8 @@ namespace Vortex.Validators;
 
 public class CreateAccountRequestValidator : AbstractValidator<CreateAccountRequest>
 {
+    public CreateAccountRequestValidator()
+    {
+        RuleFor(x => x.Currency).IsInEnum();
+    }
 }

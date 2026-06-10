@@ -1,12 +1,8 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Vortex.Models;
-
 namespace Vortex.Data.Configurations;
 
-public class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
+// AuditLog lives in MongoDB, not in EF/PostgreSQL.
+// MongoDB collection name used by AuditService (B3).
+public static class AuditLogCollectionNames
 {
-    public void Configure(EntityTypeBuilder<AuditLog> builder)
-    {
-    }
+    public const string AuditLogs = "audit_logs";
 }

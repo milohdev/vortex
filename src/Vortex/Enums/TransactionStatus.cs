@@ -1,8 +1,9 @@
+using NpgsqlTypes;
+
 namespace Vortex.Enums;
 
 public enum TransactionStatus
 {
-    Pending,
-    Completed,
-    Failed
+    [PgName("success")] Success,
+    [PgName("failed")]  Failed
 }

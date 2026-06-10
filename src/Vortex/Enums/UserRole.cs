@@ -1,7 +1,9 @@
+using NpgsqlTypes;
+
 namespace Vortex.Enums;
 
 public enum UserRole
 {
-    Administrator,
-    Client
+    [PgName("admin")]  Admin,
+    [PgName("client")] Client
 }

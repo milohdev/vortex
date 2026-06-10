@@ -1,8 +1,10 @@
+using NpgsqlTypes;
+
 namespace Vortex.Enums;
 
 public enum AccountStatus
 {
-    Active,
-    Inactive,
-    Blocked
+    [PgName("active")]   Active,
+    [PgName("inactive")] Inactive,
+    [PgName("blocked")]  Blocked
 }

@@ -1,12 +1,5 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Vortex.Models;
-
 namespace Vortex.Data.Configurations;
 
-public class ExchangeRateConfiguration : IEntityTypeConfiguration<ExchangeRate>
-{
-    public void Configure(EntityTypeBuilder<ExchangeRate> builder)
-    {
-    }
-}
+// ExchangeRate is not an EF entity — it's a POCO serialized as JSONB inside tenants.exchange_rates.
+// Configuration lives in TenantConfiguration via HasColumnType("jsonb") + HasConversion.
+public static class ExchangeRateConfiguration { }
