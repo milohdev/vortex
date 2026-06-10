@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Vortex.Data.Configurations;
+using Vortex.Enums;
 using Vortex.Models;
 
 namespace Vortex.Data;
@@ -13,6 +14,9 @@ public class VortexDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasPostgresEnum<Currency>("currency_type");
+        modelBuilder.HasPostgresEnum<CommissionType>("commission_type");
+
         modelBuilder.ApplyConfiguration(new TenantConfiguration());
     }
 }
