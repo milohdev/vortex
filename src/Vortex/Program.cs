@@ -65,6 +65,9 @@ builder.Services.AddScoped<TenantDbContext>(sp =>
     return new TenantDbContext(opts);
 });
 
+// Seeder
+builder.Services.AddScoped<DataSeeder>();
+
 // Services
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
@@ -94,5 +97,11 @@ app.UseMiddleware<IdempotencyMiddleware>();
 app.UseMiddleware<RateLimitingMiddleware>();
 
 app.MapControllers();
+
+using (var scope = app.Services.CreateScope())
+{
+    var seeder = scope.ServiceProvider.GetRequiredService<DataSeeder>();
+    await seeder.SeedAsync();
+}
 
 app.Run();
