@@ -19,23 +19,22 @@ jobs:
         username: ${{ secrets.SERVER_USER }}
         key: ${{ secrets.SSH_PRIVATE_KEY }}
         script: |
-          mkdir -p ~/app/vortex-backend
-          cd ~/app/vortex-backend
-
-          # 1. Limpieza total de archivos y carpetas si NO es un repositorio Git válido
-          if [ ! -d ".git" ]; then
-            echo "Directorio no limpio. Forzando limpieza profunda..."
-            # Borra carpetas y archivos ocultos o visibles, respetando SOLO el .env
-            find . -mindepth 1 ! -name '.env' -exec rm -rf {} +
+          # 1. Si NO es un repositorio de Git válido, borramos la carpeta completa para asegurar un clon limpio
+          if [ ! -d "~/app/vortex-backend/.git" ]; then
+            echo "Inicializando directorio limpio desde cero..."
+            rm -rf ~/app/vortex-backend
+            mkdir -p ~/app/vortex-backend
+            cd ~/app/vortex-backend
             git clone -b develop https://github.com/hackaton-riwi/vortex-backend.git .
           else
-            echo "Repositorio existente. Actualizando código..."
+            echo "Repositorio existente detectado. Actualizando código en develop..."
+            cd ~/app/vortex-backend
             git fetch origin
             git checkout develop
             git pull origin develop
           fi
 
-          # 2. Asegurar que exista el archivo .env
+          # 2. Asegurar que exista el archivo .env con las credenciales
           if [ ! -f ".env" ]; then
             cat << EOF > .env
           POSTGRES_USER=vortex_admin
@@ -49,15 +48,14 @@ jobs:
           EOF
           fi
 
-          # 3. Validar si el archivo compose existe antes de arrancar
+          # 3. Encender los servicios usando la sintaxis de tu servidor
           if [ -f "compose.yaml" ]; then
             docker-compose up -d --build
           elif [ -f "docker-compose.yml" ]; then
             docker-compose -f docker-compose.yml up -d --build
           else
-            echo "ERROR: No se encontró ningún archivo de Docker Compose."
+            echo "ERROR CRÍTICO: No se encontró el archivo compose.yaml en el repositorio."
             exit 1
-          fi
           fi
 
           # 3. Corregido: Usamos docker-compose (con guion) para compatibilidad con tu VPS
