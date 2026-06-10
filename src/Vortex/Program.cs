@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using MongoDB.Driver;
 using Npgsql;
 using StackExchange.Redis;
 using Vortex.Data;
@@ -49,6 +50,11 @@ builder.Services.AddSwaggerGen(c =>
 var centralDataSource = new NpgsqlDataSourceBuilder(connectionString).Build();
 builder.Services.AddSingleton(centralDataSource);
 builder.Services.AddDbContext<VortexDbContext>(o => o.UseNpgsql(centralDataSource));
+
+// ── MongoDB ──────────────────────────────────────────────────────────────────
+var mongoClient = new MongoClient(builder.Configuration.GetConnectionString("Mongo")!);
+builder.Services.AddSingleton<IMongoDatabase>(
+    mongoClient.GetDatabase(builder.Configuration["Mongo__Database"]!));
 
 // ── Redis ────────────────────────────────────────────────────────────────────
 builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
