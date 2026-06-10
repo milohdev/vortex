@@ -15,9 +15,9 @@ public class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.Property(a => a.UserId).HasColumnName("user_id");
         builder.Property(a => a.AccountNumber).HasColumnName("account_number").HasMaxLength(20).IsRequired();
         builder.HasIndex(a => a.AccountNumber).IsUnique().HasDatabaseName("uq_accounts_number");
-        builder.Property(a => a.Currency).HasColumnName("currency").HasColumnType("currency_type");
+        builder.Property(a => a.Currency).HasColumnName("currency").HasConversion<string>();
         builder.Property(a => a.Balance).HasColumnName("balance").HasColumnType("numeric(18,2)");
-        builder.Property(a => a.Status).HasColumnName("status").HasColumnType("account_status");
+        builder.Property(a => a.Status).HasColumnName("status").HasConversion<string>();
         builder.Property(a => a.CreatedAt).HasColumnName("created_at");
         builder.Property(a => a.UpdatedAt).HasColumnName("updated_at");
 

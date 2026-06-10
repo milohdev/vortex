@@ -12,12 +12,12 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
         builder.HasKey(t => t.Id);
 
         builder.Property(t => t.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
-        builder.Property(t => t.Type).HasColumnName("type").HasColumnType("transaction_type");
-        builder.Property(t => t.Status).HasColumnName("status").HasColumnType("transaction_status");
+        builder.Property(t => t.Type).HasColumnName("type").HasConversion<string>();
+        builder.Property(t => t.Status).HasColumnName("status").HasConversion<string>();
         builder.Property(t => t.OriginalAmount).HasColumnName("original_amount").HasColumnType("numeric(18,2)");
-        builder.Property(t => t.OriginalCurrency).HasColumnName("original_currency").HasColumnType("currency_type");
+        builder.Property(t => t.OriginalCurrency).HasColumnName("original_currency").HasConversion<string>();
         builder.Property(t => t.ConvertedAmount).HasColumnName("converted_amount").HasColumnType("numeric(18,2)");
-        builder.Property(t => t.DestCurrency).HasColumnName("dest_currency").HasColumnType("currency_type");
+        builder.Property(t => t.DestCurrency).HasColumnName("dest_currency").HasConversion<string>();
         builder.Property(t => t.ExchangeRate).HasColumnName("exchange_rate").HasColumnType("numeric(18,6)");
         builder.Property(t => t.Commission).HasColumnName("commission").HasColumnType("numeric(18,2)");
         builder.Property(t => t.SourceAccountId).HasColumnName("source_account_id");

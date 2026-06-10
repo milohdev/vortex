@@ -17,9 +17,9 @@ public class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         builder.Property(t => t.Slug).HasColumnName("slug").IsRequired().HasMaxLength(100);
         builder.HasIndex(t => t.Slug).IsUnique();
         builder.Property(t => t.ConnectionString).HasColumnName("connection_string").IsRequired();
-        builder.Property(t => t.MainCurrency).HasColumnName("main_currency").HasColumnType("currency_type");
+        builder.Property(t => t.MainCurrency).HasColumnName("main_currency").HasConversion<string>();
         builder.Property(t => t.MaxTransactionLimit).HasColumnName("max_transaction_limit").HasColumnType("numeric(18,4)");
-        builder.Property(t => t.CommissionType).HasColumnName("commission_type").HasColumnType("commission_type");
+        builder.Property(t => t.CommissionType).HasColumnName("commission_type").HasConversion<string>();
         builder.Property(t => t.CommissionValue).HasColumnName("commission_value").HasColumnType("numeric(18,4)");
         builder.Property(t => t.ExchangeRates)
             .HasColumnName("exchange_rates")
