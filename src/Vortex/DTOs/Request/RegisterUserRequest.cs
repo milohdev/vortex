@@ -1,9 +1,12 @@
+using Vortex.Enums;
+
 namespace Vortex.DTOs.Request;
 
-public class RegisterUserRequest
+public class RegisterRequest
 {
-    public string Email     { get; set; } = "";
-    public string Password  { get; set; } = "";
-    public string FirstName { get; set; } = "";
-    public string LastName  { get; set; } = "";
+    public string Email { get; set; } = default!;
+    public string Password { get; set; } = default!;
+    public string FirstName { get; set; } = default!;
+    public string LastName { get; set; } = default!;
+    public UserRole Role { get; set; }
 }

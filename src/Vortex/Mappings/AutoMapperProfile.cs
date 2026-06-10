@@ -1,4 +1,5 @@
 using AutoMapper;
+using Vortex.DTOs.Request;
 using Vortex.DTOs.Response;
 using Vortex.Models;
 
@@ -8,17 +9,13 @@ public class AutoMapperProfile : Profile
 {
     public AutoMapperProfile()
     {
-        CreateMap<Account, AccountResponse>()
-            .ForMember(d => d.Status, o => o.MapFrom(s => s.Status.ToString().ToLower()));
+        CreateMap<RegisterRequest, User>()
+            .ForMember(dest => dest.PasswordHash, opt => opt.Ignore());
 
-        CreateMap<Transaction, TransactionResponse>()
-            .ForMember(d => d.Type,   o => o.MapFrom(s => s.Type.ToString().ToLower()))
-            .ForMember(d => d.Status, o => o.MapFrom(s => s.Status.ToString().ToLower()));
+        CreateMap<User, RegisterResponse>()
+            .ForMember(dest => dest.Role, opt => opt.MapFrom(src => src.Role.ToString()));
 
-        CreateMap<ExchangeRate, ExchangeRateResponse>();
-
-        CreateMap<Tenant, TenantConfigResponse>()
-            .ForMember(d => d.CommissionType,  o => o.MapFrom(s => s.CommissionType.ToString()))
-            .ForMember(d => d.ExchangeRates,   o => o.MapFrom(s => s.ExchangeRates));
+        CreateMap<User, LoginUserInfo>()
+            .ForMember(dest => dest.Role, opt => opt.MapFrom(src => src.Role.ToString()));
     }
 }
