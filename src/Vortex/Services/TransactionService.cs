@@ -32,9 +32,6 @@ public class TransactionService : ITransactionService
         _mapper        = mapper;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // DEPOSIT
-    // ─────────────────────────────────────────────────────────────────────────
     public async Task<TransactionResponse> DepositAsync(
         Guid userId, DepositRequest request, Guid idempotencyKey, Guid correlationId)
     {
@@ -69,9 +66,6 @@ public class TransactionService : ITransactionService
         return _mapper.Map<TransactionResponse>(transaction);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // WITHDRAWAL
-    // ─────────────────────────────────────────────────────────────────────────
     public async Task<TransactionResponse> WithdrawAsync(
         Guid userId, WithdrawRequest request, Guid idempotencyKey, Guid correlationId)
     {
@@ -114,36 +108,27 @@ public class TransactionService : ITransactionService
         return _mapper.Map<TransactionResponse>(transaction);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // TRANSFER
-    // ─────────────────────────────────────────────────────────────────────────
     public async Task<TransactionResponse> TransferAsync(
         Guid userId, TransferRequest request, Guid idempotencyKey, Guid correlationId)
     {
-        // 1. Fetch accounts
         var source = await _db.Accounts.FindAsync(request.SourceAccountId)
             ?? throw new NotFoundException("Source account", request.SourceAccountId);
         var destination = await _db.Accounts.FindAsync(request.DestinationAccountId)
             ?? throw new NotFoundException("Destination account", request.DestinationAccountId);
 
-        // 2. Validate active
         if (source.Status != AccountStatus.Active)
             throw new InactiveAccountException("Source account is not active.");
         if (destination.Status != AccountStatus.Active)
             throw new InactiveAccountException("Destination account is not active.");
 
-        // 3. Source must belong to current user
         if (source.UserId != userId)
             throw new UnauthorizedTenantException("Access denied to the source account.");
 
-        // 4. Tenant config (commission, rates, limit)
         var tenant = await GetTenantConfigAsync();
 
-        // 5. Validate max limit
         if (request.Amount > tenant.MaxTransactionLimit)
             throw new DomainException($"Amount exceeds the maximum transaction limit of {tenant.MaxTransactionLimit}.");
 
-        // 6. Commission
         var commission = tenant.CommissionType switch
         {
             CommissionType.Fixed      => tenant.CommissionValue,
@@ -152,12 +137,10 @@ public class TransactionService : ITransactionService
         };
         var totalDebit = request.Amount + commission;
 
-        // 7. Validate balance covers amount + commission
         if (source.Balance < totalDebit)
             throw new InsufficientFundsException(
                 $"Insufficient funds. Required: {totalDebit:F2}, Available: {source.Balance:F2}.");
 
-        // 8. Exchange rate (same currency → rate=1, convertedAmount=amount)
         decimal rate            = 1m;
         decimal convertedAmount = request.Amount;
 
@@ -173,7 +156,6 @@ public class TransactionService : ITransactionService
             convertedAmount = request.Amount * rate;
         }
 
-        // 9. Execute atomically
         using var dbTxn = await _db.Database.BeginTransactionAsync();
         try
         {
@@ -199,7 +181,6 @@ public class TransactionService : ITransactionService
             await _db.SaveChangesAsync();
             await dbTxn.CommitAsync();
 
-            // 10. Webhook fire-and-forget
             if (!string.IsNullOrEmpty(tenant.WebhookUrl))
             {
                 _ = _webhook.SendAsync(tenant.WebhookUrl, new
@@ -221,63 +202,54 @@ public class TransactionService : ITransactionService
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // HISTORY
-    // ─────────────────────────────────────────────────────────────────────────
-    public async Task<PagedResponse<TransactionResponse>> GetTransactionsAsync(
-        Guid accountId, Guid userId, TransactionFilter filter)
+    // ── Historia ─────────────────────────────────────────────────────────────
+    public async Task<PagedTransactionsResponse> GetTransactionsAsync(
+        GetTransactionsRequest request, Guid userId, string role)
     {
-        IQueryable<Transaction> query;
+        var query = _db.Transactions.AsNoTracking().AsQueryable();
 
-        if (accountId == Guid.Empty)
+        if (role == "client")
         {
-            // Return all transactions touching any account owned by this user
-            var userAccountIds = await _db.Accounts.AsNoTracking()
+            var userAccountIds = await _db.Accounts
+                .AsNoTracking()
                 .Where(a => a.UserId == userId)
                 .Select(a => a.Id)
                 .ToListAsync();
 
-            query = _db.Transactions.AsNoTracking()
-                .Where(t =>
-                    (t.SourceAccountId.HasValue && userAccountIds.Contains(t.SourceAccountId.Value)) ||
-                    (t.DestAccountId.HasValue   && userAccountIds.Contains(t.DestAccountId.Value)));
-        }
-        else
-        {
-            query = _db.Transactions.AsNoTracking()
-                .Where(t => t.SourceAccountId == accountId || t.DestAccountId == accountId);
+            query = query.Where(t =>
+                (t.SourceAccountId.HasValue && userAccountIds.Contains(t.SourceAccountId.Value)) ||
+                (t.DestAccountId.HasValue   && userAccountIds.Contains(t.DestAccountId.Value)));
         }
 
-        if (filter.Type.HasValue)
-            query = query.Where(t => t.Type == filter.Type.Value);
+        if (request.Type.HasValue)
+            query = query.Where(t => t.Type == request.Type.Value);
 
-        if (filter.From.HasValue)
-            query = query.Where(t => t.CreatedAt >= filter.From.Value);
+        if (request.DateFrom.HasValue)
+            query = query.Where(t => t.CreatedAt >= request.DateFrom.Value);
 
-        if (filter.To.HasValue)
-            query = query.Where(t => t.CreatedAt <= filter.To.Value);
+        if (request.DateTo.HasValue)
+            query = query.Where(t => t.CreatedAt <= request.DateTo.Value);
 
         var total    = await query.CountAsync();
-        var pageSize = Math.Min(Math.Max(filter.PageSize, 1), 100);
+        var pageSize = Math.Min(request.PageSize, 100);
 
         var items = await query
             .OrderByDescending(t => t.CreatedAt)
-            .Skip((filter.Page - 1) * pageSize)
+            .Skip((request.Page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync();
 
-        return new PagedResponse<TransactionResponse>
+        return new PagedTransactionsResponse
         {
-            Data     = _mapper.Map<IEnumerable<TransactionResponse>>(items),
-            Page     = filter.Page,
-            PageSize = pageSize,
-            Total    = total
+            Data       = _mapper.Map<List<TransactionResponse>>(items),
+            Page       = request.Page,
+            PageSize   = pageSize,
+            Total      = total,
+            TotalPages = (int)Math.Ceiling((double)total / pageSize)
         };
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Helpers
-    // ─────────────────────────────────────────────────────────────────────────
+    // ── Helpers ───────────────────────────────────────────────────────────────
     private async Task<Models.Tenant> GetTenantConfigAsync()
     {
         return await _centralDb.Tenants.AsNoTracking()
@@ -286,17 +258,10 @@ public class TransactionService : ITransactionService
     }
 
     private static Transaction BuildTransaction(
-        TransactionType type,
-        Guid?           sourceAccountId,
-        Guid?           destAccountId,
-        decimal         amount,
-        Currency    originalCurrency,
-        decimal         commission,
-        decimal         exchangeRate,
-        decimal         convertedAmount,
-        Currency    destCurrency,
-        Guid            idempotencyKey,
-        Guid            correlationId)
+        TransactionType type, Guid? sourceAccountId, Guid? destAccountId,
+        decimal amount, Currency originalCurrency, decimal commission,
+        decimal exchangeRate, decimal convertedAmount, Currency destCurrency,
+        Guid idempotencyKey, Guid correlationId)
     {
         return new Transaction
         {

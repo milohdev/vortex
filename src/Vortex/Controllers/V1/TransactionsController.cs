@@ -31,7 +31,6 @@ public class TransactionsController : ControllerBase
         HttpContext.Items["CorrelationId"]?.ToString(), out var cid)
         ? cid : Guid.NewGuid();
 
-    /// <summary>Credits an account. No commission or currency conversion.</summary>
     [HttpPost("deposit")]
     public async Task<IActionResult> Deposit([FromBody] DepositRequest request)
     {
@@ -42,7 +41,6 @@ public class TransactionsController : ControllerBase
         return Ok(ApiResponse<TransactionResponse>.Ok(result));
     }
 
-    /// <summary>Debits an account. Validates balance and tenant's max limit.</summary>
     [HttpPost("withdraw")]
     public async Task<IActionResult> Withdraw([FromBody] WithdrawRequest request)
     {
@@ -53,17 +51,16 @@ public class TransactionsController : ControllerBase
         return Ok(ApiResponse<TransactionResponse>.Ok(result));
     }
 
-    /// <summary>
-    /// Returns paginated transaction history.
-    /// accountId is optional — omit to get all transactions for the current user.
-    /// </summary>
     [HttpGet]
-    public async Task<IActionResult> GetTransactions(
-        [FromQuery] Guid accountId = default,
-        [FromQuery] TransactionFilter? filter = null)
+    public async Task<IActionResult> GetTransactions([FromQuery] GetTransactionsRequest request)
     {
-        filter ??= new TransactionFilter();
-        var result = await _service.GetTransactionsAsync(accountId, CurrentUserId, filter);
-        return Ok(ApiResponse<PagedResponse<TransactionResponse>>.Ok(result));
+        var userIdClaim = User.FindFirst("user_id")?.Value;
+        if (!Guid.TryParse(userIdClaim, out var userId))
+            return Unauthorized(ApiResponse<object>.Fail("UNAUTHORIZED", "Invalid user token."));
+
+        var role = User.FindFirst("role")?.Value ?? "client";
+
+        var result = await _service.GetTransactionsAsync(request, userId, role);
+        return Ok(ApiResponse<PagedTransactionsResponse>.Ok(result));
     }
 }

@@ -2,7 +2,6 @@ using System.Text;
 using System.Text.Json.Serialization;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Npgsql;
@@ -23,12 +22,12 @@ var redisConnection  = builder.Configuration.GetConnectionString("Redis")!;
 var jwtSecret        = builder.Configuration["Jwt:Secret"]!;
 
 builder.Services.AddControllers()
-    .AddJsonOptions(opts => opts.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    .AddJsonOptions(opts => opts.JsonSerializerOptions.Converters
+        .Add(new JsonStringEnumConverter()));
 
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new() { Title = "Vortex API", Version = "v1" });
-
     var scheme = new OpenApiSecurityScheme
     {
         Name         = "Authorization de JWT",
@@ -45,60 +44,56 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// Central DB
+// ── Central DB ───────────────────────────────────────────────────────────────
 var centralDataSource = new NpgsqlDataSourceBuilder(connectionString).Build();
 builder.Services.AddSingleton(centralDataSource);
 builder.Services.AddDbContext<VortexDbContext>(o => o.UseNpgsql(centralDataSource));
 
-// Redis
+// ── Redis ────────────────────────────────────────────────────────────────────
 builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
     ConnectionMultiplexer.Connect(redisConnection));
 
-// JWT Auth
+// ── JWT Auth ─────────────────────────────────────────────────────────────────
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
-            ValidateIssuer = false,
-            ValidateAudience = false,
-            ClockSkew = TimeSpan.Zero,
-            RoleClaimType = System.Security.Claims.ClaimTypes.Role
+            IssuerSigningKey         = new SymmetricSecurityKey(
+                                           Encoding.UTF8.GetBytes(jwtSecret)),
+            ValidateIssuer           = false,
+            ValidateAudience         = false,
+            ClockSkew                = TimeSpan.Zero,
+            RoleClaimType            = System.Security.Claims.ClaimTypes.Role
         };
     });
 
 builder.Services.AddAuthorization();
 
-// Tenant DB
+// ── Tenant DB ────────────────────────────────────────────────────────────────
 builder.Services.AddSingleton<TenantDataSourceCache>();
 builder.Services.AddScoped<ITenantContext, TenantContext>();
 builder.Services.AddScoped<TenantDbContext>(sp =>
 {
-    var tenantCtx = sp.GetRequiredService<ITenantContext>();
-    var cache = sp.GetRequiredService<TenantDataSourceCache>();
+    var tenantCtx  = sp.GetRequiredService<ITenantContext>();
+    var cache      = sp.GetRequiredService<TenantDataSourceCache>();
     var dataSource = cache.GetOrCreate(tenantCtx.ConnectionString);
-    var opts = new DbContextOptionsBuilder<TenantDbContext>().UseNpgsql(dataSource).Options;
-    return new TenantDbContext(opts);
+    return new TenantDbContext(dataSource);
 });
 
-// Seeder
+// ── Services ─────────────────────────────────────────────────────────────────
 builder.Services.AddScoped<DataSeeder>();
-
-// Services
-builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddScoped<IAccountService, AccountService>();
-builder.Services.AddScoped<IAuditService, AuditService>();
-builder.Services.AddScoped<ITenantService, TenantService>();
+builder.Services.AddScoped<IAuthService,        AuthService>();
+builder.Services.AddScoped<IAccountService,     AccountService>();
+builder.Services.AddScoped<IAuditService,       AuditService>();
+builder.Services.AddScoped<ITenantService,      TenantService>();
 builder.Services.AddScoped<ITransactionService, TransactionService>();
 builder.Services.AddScoped<RedisIdempotencyService>();
 builder.Services.AddHttpClient<WebhookService>();
 
-// Validators
+// ── Validators & AutoMapper ───────────────────────────────────────────────────
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
-
-// AutoMapper
 builder.Services.AddAutoMapper(cfg => cfg.AddProfile<AutoMapperProfile>());
 
 var app = builder.Build();
@@ -106,6 +101,7 @@ var app = builder.Build();
 app.UseSwagger();
 app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "Vortex API v1"));
 
+// ── Middleware pipeline ───────────────────────────────────────────────────────
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseAuthentication();
