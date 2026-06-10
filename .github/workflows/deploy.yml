@@ -44,9 +44,11 @@ jobs:
             echo "POSTGRES_USER=vortex_admin" > .env
             echo "POSTGRES_PASSWORD=vortex_secure_pass_123" >> .env
             echo "POSTGRES_DB=vortex_db" >> .env
-            echo "MONGO_USER=vortex_mongo_admin" >> .env
-            echo "MONGO_PASSWORD=vortex_mongo_pass_123" >> .env
-            echo "MONGO_DB=vortex_audit_logs" >> .env
+            echo "MONGO_USER=vortex" >> .env
+            echo "MONGO_PASSWORD=VortexMongo2026Dev!" >> .env
+            echo "MONGO_DB=vortex_audit" >> .env
+            echo "Mongo__Database=vortex_audit" >> .env
+            echo "ConnectionStrings__Mongo=mongodb://vortex:VortexMongo2026Dev!@mongo:27017" >> .env
             echo "ASPNETCORE_ENVIRONMENT=Production" >> .env
             echo "JWT_SECRET=un_secreto_super_largo_y_seguro_de_al_menos_32_caracteres" >> .env
           fi
