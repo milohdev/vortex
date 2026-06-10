@@ -5,6 +5,8 @@ namespace Vortex.Models;
 
 public class AuditLog
 {
+    [BsonId]
+    [BsonRepresentation(BsonType.String)]
     public Guid Id { get; set; }
     public Guid TenantId { get; set; }
     public Guid? UserId { get; set; }
