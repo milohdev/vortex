@@ -1,4 +1,5 @@
 using AutoMapper;
+using Vortex.DTOs.Request;
 using Vortex.DTOs.Response;
 using Vortex.Models;
 
@@ -8,17 +9,35 @@ public class AutoMapperProfile : Profile
 {
     public AutoMapperProfile()
     {
+        // ── Auth (B1) ─────────────────────────────────────────────────────────
+        CreateMap<RegisterRequest, User>()
+            .ForMember(dest => dest.PasswordHash, opt => opt.Ignore());
+
+        CreateMap<User, RegisterResponse>()
+            .ForMember(dest => dest.Role, opt => opt.MapFrom(src => src.Role.ToString()));
+
+        CreateMap<User, LoginUserInfo>()
+            .ForMember(dest => dest.Role, opt => opt.MapFrom(src => src.Role.ToString()));
+
+        // ── Accounts (B2) ─────────────────────────────────────────────────────
         CreateMap<Account, AccountResponse>()
             .ForMember(d => d.Status, o => o.MapFrom(s => s.Status.ToString().ToLower()));
 
+        // ── Transactions (B2) ─────────────────────────────────────────────────
         CreateMap<Transaction, TransactionResponse>()
             .ForMember(d => d.Type,   o => o.MapFrom(s => s.Type.ToString().ToLower()))
-            .ForMember(d => d.Status, o => o.MapFrom(s => s.Status.ToString().ToLower()));
+            .ForMember(d => d.Status, o => o.MapFrom(s => s.Status.ToString().ToLower()))
+            // Null out exchange fields when there was no currency conversion
+            .ForMember(d => d.ExchangeRate,    o => o.MapFrom(s =>
+                s.OriginalCurrency == s.DestCurrency ? (decimal?)null : s.ExchangeRate))
+            .ForMember(d => d.ConvertedAmount, o => o.MapFrom(s =>
+                s.OriginalCurrency == s.DestCurrency ? (decimal?)null : s.ConvertedAmount));
 
+        // ── Tenant config (B1 / TenantService) ────────────────────────────────
         CreateMap<ExchangeRate, ExchangeRateResponse>();
 
         CreateMap<Tenant, TenantConfigResponse>()
-            .ForMember(d => d.CommissionType,  o => o.MapFrom(s => s.CommissionType.ToString()))
-            .ForMember(d => d.ExchangeRates,   o => o.MapFrom(s => s.ExchangeRates));
+            .ForMember(d => d.CommissionType, o => o.MapFrom(s => s.CommissionType.ToString()))
+            .ForMember(d => d.ExchangeRates,  o => o.MapFrom(s => s.ExchangeRates));
     }
 }

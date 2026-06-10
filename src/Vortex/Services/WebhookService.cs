@@ -2,10 +2,19 @@ namespace Vortex.Services;
 
 public class WebhookService
 {
-    private readonly HttpClient _http;
+    private readonly HttpClient _httpClient;
 
-    public WebhookService(HttpClient http) => _http = http;
+    public WebhookService(HttpClient httpClient) => _httpClient = httpClient;
 
     public async Task SendAsync(string url, object payload)
-        => await _http.PostAsJsonAsync(url, payload);
+    {
+        try
+        {
+            await _httpClient.PostAsJsonAsync(url, payload);
+        }
+        catch
+        {
+            // Fire-and-forget — webhook failures never propagate to the caller.
+        }
+    }
 }

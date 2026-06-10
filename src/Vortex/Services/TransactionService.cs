@@ -3,7 +3,10 @@ using Microsoft.EntityFrameworkCore;
 using Vortex.Data;
 using Vortex.DTOs.Request;
 using Vortex.DTOs.Response;
+using Vortex.Enums;
+using Vortex.Exceptions;
 using Vortex.Interfaces;
+using Vortex.Models;
 
 namespace Vortex.Services;
 
@@ -12,21 +15,196 @@ public class TransactionService : ITransactionService
     private readonly TenantDbContext _db;
     private readonly ITenantContext  _tenantContext;
     private readonly VortexDbContext _centralDb;
+    private readonly WebhookService  _webhook;
     private readonly IMapper         _mapper;
 
-    public TransactionService(TenantDbContext db, ITenantContext tenantContext, VortexDbContext centralDb, IMapper mapper)
+    public TransactionService(
+        TenantDbContext db,
+        ITenantContext  tenantContext,
+        VortexDbContext centralDb,
+        WebhookService  webhook,
+        IMapper         mapper)
     {
         _db            = db;
         _tenantContext = tenantContext;
         _centralDb     = centralDb;
+        _webhook       = webhook;
         _mapper        = mapper;
     }
 
-    public Task<TransactionResponse> DepositAsync(Guid userId, DepositRequest request, Guid idempotencyKey, Guid correlationId)   => throw new NotImplementedException();
-    public Task<TransactionResponse> WithdrawAsync(Guid userId, WithdrawRequest request, Guid idempotencyKey, Guid correlationId) => throw new NotImplementedException();
-    public Task<TransactionResponse> TransferAsync(Guid userId, TransferRequest request, Guid idempotencyKey, Guid correlationId) => throw new NotImplementedException();
+    public async Task<TransactionResponse> DepositAsync(
+        Guid userId, DepositRequest request, Guid idempotencyKey, Guid correlationId)
+    {
+        var account = await _db.Accounts.FindAsync(request.AccountId)
+            ?? throw new NotFoundException("Account", request.AccountId);
 
-    public async Task<PagedTransactionsResponse> GetTransactionsAsync(GetTransactionsRequest request, Guid userId, string role)
+        if (account.Status != AccountStatus.Active)
+            throw new InactiveAccountException("Account is not active.");
+
+        if (account.UserId != userId)
+            throw new UnauthorizedTenantException("Access denied to this account.");
+
+        account.Balance  += request.Amount;
+        account.UpdatedAt = DateTime.UtcNow;
+
+        var transaction = BuildTransaction(
+            type:             TransactionType.Deposit,
+            sourceAccountId:  null,
+            destAccountId:    account.Id,
+            amount:           request.Amount,
+            originalCurrency: account.Currency,
+            commission:       0m,
+            exchangeRate:     1m,
+            convertedAmount:  request.Amount,
+            destCurrency:     account.Currency,
+            idempotencyKey:   idempotencyKey,
+            correlationId:    correlationId);
+
+        _db.Transactions.Add(transaction);
+        await _db.SaveChangesAsync();
+
+        return _mapper.Map<TransactionResponse>(transaction);
+    }
+
+    public async Task<TransactionResponse> WithdrawAsync(
+        Guid userId, WithdrawRequest request, Guid idempotencyKey, Guid correlationId)
+    {
+        var account = await _db.Accounts.FindAsync(request.AccountId)
+            ?? throw new NotFoundException("Account", request.AccountId);
+
+        if (account.Status != AccountStatus.Active)
+            throw new InactiveAccountException("Account is not active.");
+
+        if (account.UserId != userId)
+            throw new UnauthorizedTenantException("Access denied to this account.");
+
+        var tenant = await GetTenantConfigAsync();
+
+        if (request.Amount > tenant.MaxTransactionLimit)
+            throw new DomainException($"Amount exceeds the maximum transaction limit of {tenant.MaxTransactionLimit}.");
+
+        if (account.Balance < request.Amount)
+            throw new InsufficientFundsException("Insufficient funds for this withdrawal.");
+
+        account.Balance  -= request.Amount;
+        account.UpdatedAt = DateTime.UtcNow;
+
+        var transaction = BuildTransaction(
+            type:             TransactionType.Withdrawal,
+            sourceAccountId:  account.Id,
+            destAccountId:    null,
+            amount:           request.Amount,
+            originalCurrency: account.Currency,
+            commission:       0m,
+            exchangeRate:     1m,
+            convertedAmount:  request.Amount,
+            destCurrency:     account.Currency,
+            idempotencyKey:   idempotencyKey,
+            correlationId:    correlationId);
+
+        _db.Transactions.Add(transaction);
+        await _db.SaveChangesAsync();
+
+        return _mapper.Map<TransactionResponse>(transaction);
+    }
+
+    public async Task<TransactionResponse> TransferAsync(
+        Guid userId, TransferRequest request, Guid idempotencyKey, Guid correlationId)
+    {
+        var source = await _db.Accounts.FindAsync(request.SourceAccountId)
+            ?? throw new NotFoundException("Source account", request.SourceAccountId);
+        var destination = await _db.Accounts.FindAsync(request.DestinationAccountId)
+            ?? throw new NotFoundException("Destination account", request.DestinationAccountId);
+
+        if (source.Status != AccountStatus.Active)
+            throw new InactiveAccountException("Source account is not active.");
+        if (destination.Status != AccountStatus.Active)
+            throw new InactiveAccountException("Destination account is not active.");
+
+        if (source.UserId != userId)
+            throw new UnauthorizedTenantException("Access denied to the source account.");
+
+        var tenant = await GetTenantConfigAsync();
+
+        if (request.Amount > tenant.MaxTransactionLimit)
+            throw new DomainException($"Amount exceeds the maximum transaction limit of {tenant.MaxTransactionLimit}.");
+
+        var commission = tenant.CommissionType switch
+        {
+            CommissionType.Fixed      => tenant.CommissionValue,
+            CommissionType.Percentage => request.Amount * (tenant.CommissionValue / 100m),
+            _                         => 0m
+        };
+        var totalDebit = request.Amount + commission;
+
+        if (source.Balance < totalDebit)
+            throw new InsufficientFundsException(
+                $"Insufficient funds. Required: {totalDebit:F2}, Available: {source.Balance:F2}.");
+
+        decimal rate            = 1m;
+        decimal convertedAmount = request.Amount;
+
+        if (source.Currency != destination.Currency)
+        {
+            var rateEntry = tenant.ExchangeRates.FirstOrDefault(r =>
+                r.From == source.Currency.ToString() &&
+                r.To   == destination.Currency.ToString())
+                ?? throw new DomainException(
+                    $"EXCHANGE_RATE_NOT_FOUND: No rate configured for {source.Currency} → {destination.Currency}.");
+
+            rate            = rateEntry.Rate;
+            convertedAmount = request.Amount * rate;
+        }
+
+        using var dbTxn = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            source.Balance       -= totalDebit;
+            source.UpdatedAt      = DateTime.UtcNow;
+            destination.Balance  += convertedAmount;
+            destination.UpdatedAt = DateTime.UtcNow;
+
+            var transaction = BuildTransaction(
+                type:             TransactionType.Transfer,
+                sourceAccountId:  source.Id,
+                destAccountId:    destination.Id,
+                amount:           request.Amount,
+                originalCurrency: source.Currency,
+                commission:       commission,
+                exchangeRate:     rate,
+                convertedAmount:  convertedAmount,
+                destCurrency:     destination.Currency,
+                idempotencyKey:   idempotencyKey,
+                correlationId:    correlationId);
+
+            _db.Transactions.Add(transaction);
+            await _db.SaveChangesAsync();
+            await dbTxn.CommitAsync();
+
+            if (!string.IsNullOrEmpty(tenant.WebhookUrl))
+            {
+                _ = _webhook.SendAsync(tenant.WebhookUrl, new
+                {
+                    eventType     = "transfer.completed",
+                    transactionId = transaction.Id,
+                    amount        = convertedAmount,
+                    currency      = destination.Currency.ToString(),
+                    timestamp     = DateTime.UtcNow
+                });
+            }
+
+            return _mapper.Map<TransactionResponse>(transaction);
+        }
+        catch
+        {
+            await dbTxn.RollbackAsync();
+            throw;
+        }
+    }
+
+    // ── Historia ─────────────────────────────────────────────────────────────
+    public async Task<PagedTransactionsResponse> GetTransactionsAsync(
+        GetTransactionsRequest request, Guid userId, string role)
     {
         var query = _db.Transactions.AsNoTracking().AsQueryable();
 
@@ -52,9 +230,9 @@ public class TransactionService : ITransactionService
         if (request.DateTo.HasValue)
             query = query.Where(t => t.CreatedAt <= request.DateTo.Value);
 
-        var total = await query.CountAsync();
-
+        var total    = await query.CountAsync();
         var pageSize = Math.Min(request.PageSize, 100);
+
         var items = await query
             .OrderByDescending(t => t.CreatedAt)
             .Skip((request.Page - 1) * pageSize)
@@ -68,6 +246,39 @@ public class TransactionService : ITransactionService
             PageSize   = pageSize,
             Total      = total,
             TotalPages = (int)Math.Ceiling((double)total / pageSize)
+        };
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+    private async Task<Models.Tenant> GetTenantConfigAsync()
+    {
+        return await _centralDb.Tenants.AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == _tenantContext.TenantId)
+            ?? throw new DomainException("Tenant configuration not found.");
+    }
+
+    private static Transaction BuildTransaction(
+        TransactionType type, Guid? sourceAccountId, Guid? destAccountId,
+        decimal amount, Currency originalCurrency, decimal commission,
+        decimal exchangeRate, decimal convertedAmount, Currency destCurrency,
+        Guid idempotencyKey, Guid correlationId)
+    {
+        return new Transaction
+        {
+            Id               = Guid.NewGuid(),
+            Type             = type,
+            SourceAccountId  = sourceAccountId,
+            DestAccountId    = destAccountId,
+            OriginalAmount   = amount,
+            OriginalCurrency = originalCurrency,
+            Commission       = commission,
+            ExchangeRate     = exchangeRate,
+            ConvertedAmount  = convertedAmount,
+            DestCurrency     = destCurrency,
+            Status           = TransactionStatus.Success,
+            IdempotencyKey   = idempotencyKey.ToString(),
+            CorrelationId    = correlationId.ToString(),
+            CreatedAt        = DateTime.UtcNow
         };
     }
 }

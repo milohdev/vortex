@@ -7,24 +7,30 @@ namespace Vortex.Data.Seed;
 
 public class DataSeeder
 {
-    private readonly VortexDbContext      _centralDb;
+    private readonly VortexDbContext       _centralDb;
     private readonly TenantDataSourceCache _dataSourceCache;
-    private readonly IConfiguration       _configuration;
+    private readonly IConfiguration        _configuration;
+    private readonly ILogger<DataSeeder>   _logger;
 
     public DataSeeder(
-        VortexDbContext centralDb,
-        TenantDataSourceCache dataSourceCache,
-        IConfiguration configuration)
+        VortexDbContext        centralDb,
+        TenantDataSourceCache  dataSourceCache,
+        IConfiguration         configuration,
+        ILogger<DataSeeder>    logger)
     {
         _centralDb        = centralDb;
         _dataSourceCache  = dataSourceCache;
         _configuration    = configuration;
+        _logger           = logger;
     }
 
     public async Task SeedAsync()
     {
         if (await _centralDb.Tenants.AnyAsync())
+        {
+            _logger.LogInformation("Seed: tenants already exist, skipping.");
             return;
+        }
 
         var centralConnStr = _configuration.GetConnectionString("DefaultConnection")!;
 
@@ -44,10 +50,10 @@ public class DataSeeder
             ConnectionString    = alfaConnStr,
             ExchangeRates       =
             [
-                new() { From = "USD", To = "COP", Rate = 4200m      },
-                new() { From = "COP", To = "USD", Rate = 0.000238m  },
-                new() { From = "EUR", To = "COP", Rate = 4500m      },
-                new() { From = "COP", To = "EUR", Rate = 0.000222m  },
+                new() { From = "USD", To = "COP", Rate = 4200m     },
+                new() { From = "COP", To = "USD", Rate = 0.000238m },
+                new() { From = "EUR", To = "COP", Rate = 4500m     },
+                new() { From = "COP", To = "EUR", Rate = 0.000222m },
             ],
         };
 
@@ -144,6 +150,8 @@ public class DataSeeder
                 ]
             ),
         ]);
+
+        _logger.LogInformation("Seed: completed. Two tenants created with users and accounts.");
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
@@ -194,11 +202,11 @@ public class DataSeeder
     // ── Private seed data types ───────────────────────────────────────────────
 
     private sealed record SeedUser(
-        string       Email,
-        string       Password,
-        string       FirstName,
-        string       LastName,
-        UserRole     Role,
+        string        Email,
+        string        Password,
+        string        FirstName,
+        string        LastName,
+        UserRole      Role,
         SeedAccount[] Accounts);
 
     private sealed record SeedAccount(

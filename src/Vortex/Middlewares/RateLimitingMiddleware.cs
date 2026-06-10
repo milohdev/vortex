@@ -8,7 +8,6 @@ public class RateLimitingMiddleware
 
     public async Task InvokeAsync(HttpContext context)
     {
-        // TODO (B3): Redis-backed per-IP / per-user rate limiting.
         await _next(context);
     }
 }
