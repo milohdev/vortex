@@ -11,14 +11,18 @@ builder.Services.AddSwaggerGen(c =>
     c.SwaggerDoc("v1", new() { Title = "Vortex API", Version = "v1" }));
 
 // TODO: DbContext  — builder.Services.AddDbContext<VortexDbContext>(o => o.UseNpgsql(connectionString));
-// TODO: Redis      — builder.Services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redisConnection!));
+builder.Services.AddSingleton<StackExchange.Redis.IConnectionMultiplexer>(
+    _ => StackExchange.Redis.ConnectionMultiplexer.Connect(redisConnection!));
 // TODO: JWT Auth   — builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(...)
 // TODO: Services   — builder.Services.AddScoped<IAuthService, AuthService>(); etc.
 // TODO: Validators — builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 // TODO: AutoMapper — builder.Services.AddAutoMapper(typeof(AutoMapperProfile));
-// TODO: Middlewares — app.UseMiddleware<CorrelationIdMiddleware>(); etc.
+// TODO: Middlewares — app.UseMiddleware<TenantResolutionMiddleware>(); etc.
 
 var app = builder.Build();
+
+app.UseMiddleware<Vortex.Middlewares.CorrelationIdMiddleware>();
+app.UseMiddleware<Vortex.Middlewares.IdempotencyMiddleware>();
 
 app.UseSwagger();
 app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "Vortex API v1"));
