@@ -46,7 +46,7 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 // ── Central DB ───────────────────────────────────────────────────────────────
-var centralDataSource = new NpgsqlDataSourceBuilder(connectionString).Build();
+var centralDataSource = new NpgsqlDataSourceBuilder(connectionString).RegisterEnums().Build();
 builder.Services.AddSingleton(centralDataSource);
 builder.Services.AddDbContext<VortexDbContext>(o => o.UseNpgsql(centralDataSource));
 

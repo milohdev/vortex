@@ -1,7 +1,9 @@
+using NpgsqlTypes;
+
 namespace Vortex.Enums;
 
 public enum CommissionType
 {
-    Fixed,
-    Percentage
+    [PgName("FIXED")]      Fixed,
+    [PgName("PERCENTAGE")] Percentage
 }
