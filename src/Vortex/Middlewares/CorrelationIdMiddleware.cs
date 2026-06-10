@@ -1,6 +1,8 @@
+using Serilog.Context;
+
 namespace Vortex.Middlewares;
 
-public class CorrelationIdMiddleware
+public class CorrelationIdMiddleware(RequestDelegate next)
 {
     private const string HeaderName = "X-Correlation-ID";
 
