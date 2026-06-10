@@ -22,8 +22,9 @@ jobs:
           mkdir -p ~/app/vortex-backend
           cd ~/app/vortex-backend
 
-          # 2. Si no existe, clona directamente la rama develop. Si ya existe, jala develop.
+          # 1. Corregido: Si no es un repositorio Git, forzamos la clonación limpiando basura oculta
           if [ ! -d ".git" ]; then
+            find . -maxdepth 1 ! -name '.env' -type f -exec rm -f {} +
             git clone -b develop https://github.com/hackaton-riwi/vortex-backend.git .
           else
             git fetch origin
@@ -31,19 +32,19 @@ jobs:
             git pull origin develop
           fi
 
-          # 3. Validar si ya existe el archivo .env
+          # 2. Mantener o crear el archivo .env
           if [ ! -f ".env" ]; then
             cat << EOF > .env
-            POSTGRES_USER=vortex_admin
-            POSTGRES_PASSWORD=vortex_secure_pass_123
-            POSTGRES_DB=vortex_db
-            MONGO_USER=vortex_mongo_admin
-            MONGO_PASSWORD=vortex_mongo_pass_123
-            MONGO_DB=vortex_audit_logs
-            ASPNETCORE_ENVIRONMENT=Production
-            JWT_SECRET=un_secreto_super_largo_y_seguro_de_al_menos_32_caracteres
+          POSTGRES_USER=vortex_admin
+          POSTGRES_PASSWORD=vortex_secure_pass_123
+          POSTGRES_DB=vortex_db
+          MONGO_USER=vortex_mongo_admin
+          MONGO_PASSWORD=vortex_mongo_pass_123
+          MONGO_DB=vortex_audit_logs
+          ASPNETCORE_ENVIRONMENT=Production
+          JWT_SECRET=un_secreto_super_largo_y_seguro_de_al_menos_32_caracteres
           EOF
           fi
 
-          # 4. Compilar y levantar todo en segundo plano
-          docker compose up -d --build
+          # 3. Corregido: Usamos docker-compose (con guion) para compatibilidad con tu VPS
+          docker-compose up -d --build
