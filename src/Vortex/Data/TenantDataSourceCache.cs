@@ -9,5 +9,5 @@ public class TenantDataSourceCache
 
     public NpgsqlDataSource GetOrCreate(string connectionString) =>
         _cache.GetOrAdd(connectionString, cs =>
-            new NpgsqlDataSourceBuilder(cs).Build());
+            new NpgsqlDataSourceBuilder(cs).RegisterEnums().Build());
 }
