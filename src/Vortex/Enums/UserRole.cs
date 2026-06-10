@@ -4,6 +4,6 @@ namespace Vortex.Enums;
 
 public enum UserRole
 {
-    [PgName("admin")]  Admin,
-    [PgName("client")] Client
+    Administrador,
+    Cliente
 }

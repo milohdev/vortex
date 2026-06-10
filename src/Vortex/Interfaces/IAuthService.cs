@@ -6,5 +6,5 @@ namespace Vortex.Interfaces;
 public interface IAuthService
 {
     Task<LoginResponse> LoginAsync(LoginRequest request);
-    Task<LoginResponse> RegisterAsync(RegisterUserRequest request);
+    Task<RegisterResponse> RegisterAsync(RegisterRequest request);
 }

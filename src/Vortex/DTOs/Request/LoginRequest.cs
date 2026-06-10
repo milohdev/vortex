@@ -2,7 +2,7 @@ namespace Vortex.DTOs.Request;
 
 public class LoginRequest
 {
-    public string Email      { get; set; } = "";
-    public string Password   { get; set; } = "";
-    public string TenantSlug { get; set; } = "";
+    public string Slug { get; set; } = default!;
+    public string Email { get; set; } = default!;
+    public string Password { get; set; } = default!;
 }
