@@ -98,7 +98,8 @@ builder.Services.AddScoped<IAuthService,        AuthService>();
 builder.Services.AddScoped<IAccountService,     AccountService>();
 builder.Services.AddScoped<IAuditService,       AuditService>();
 builder.Services.AddScoped<ITenantService,      TenantService>();
-builder.Services.AddScoped<ITransactionService, TransactionService>();
+builder.Services.AddScoped<ITransactionService,    TransactionService>();
+builder.Services.AddScoped<IAuditLogQueryService,  AuditLogQueryService>();
 builder.Services.AddScoped<RedisIdempotencyService>();
 builder.Services.AddHttpClient<WebhookService>();
 

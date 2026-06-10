@@ -33,6 +33,9 @@ public class AutoMapperProfile : Profile
             .ForMember(d => d.ConvertedAmount, o => o.MapFrom(s =>
                 s.OriginalCurrency == s.DestCurrency ? (decimal?)null : s.ConvertedAmount));
 
+        // ── Audit logs ────────────────────────────────────────────────────────
+        CreateMap<AuditLog, AuditLogResponse>();
+
         // ── Tenant config (B1 / TenantService) ────────────────────────────────
         CreateMap<ExchangeRate, ExchangeRateResponse>();
 
