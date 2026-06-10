@@ -37,7 +37,7 @@ public class AccountService : IAccountService
             Id            = Guid.NewGuid(),
             UserId        = request.UserId,
             AccountNumber = accountNumber,
-            Currency      = request.Currency,
+            Currency      = request.Currency,   // CurrencyType
             Balance       = 0m,
             Status        = AccountStatus.Active,
             CreatedAt     = DateTime.UtcNow,

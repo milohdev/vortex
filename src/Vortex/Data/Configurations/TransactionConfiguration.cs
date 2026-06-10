@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Vortex.Enums;
 using Vortex.Models;
 
 namespace Vortex.Data.Configurations;
@@ -12,8 +13,11 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
         builder.HasKey(t => t.Id);
 
         builder.Property(t => t.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
-        builder.Property(t => t.Type).HasColumnName("type").HasConversion<string>();
-        builder.Property(t => t.Status).HasColumnName("status").HasConversion<string>();
+        // DB stores lowercase ('deposit','withdrawal','transfer') and ('success','failed')
+        builder.Property(t => t.Type).HasColumnName("type")
+            .HasConversion(v => v.ToString().ToLower(), v => Enum.Parse<TransactionType>(v, true));
+        builder.Property(t => t.Status).HasColumnName("status")
+            .HasConversion(v => v.ToString().ToLower(), v => Enum.Parse<TransactionStatus>(v, true));
         builder.Property(t => t.OriginalAmount).HasColumnName("original_amount").HasColumnType("numeric(18,4)");
         builder.Property(t => t.OriginalCurrency).HasColumnName("original_currency").HasConversion<string>();
         builder.Property(t => t.ConvertedAmount).HasColumnName("converted_amount").HasColumnType("numeric(18,4)");

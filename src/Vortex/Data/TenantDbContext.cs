@@ -17,5 +17,6 @@ public class TenantDbContext : DbContext
         modelBuilder.ApplyConfiguration(new UserConfiguration());
         modelBuilder.ApplyConfiguration(new AccountConfiguration());
         modelBuilder.ApplyConfiguration(new TransactionConfiguration());
+        DbNamingConvention.Apply(modelBuilder);
     }
 }

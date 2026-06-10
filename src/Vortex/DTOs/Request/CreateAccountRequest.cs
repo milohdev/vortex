@@ -4,6 +4,6 @@ namespace Vortex.DTOs.Request;
 
 public class CreateAccountRequest
 {
-    public Guid     UserId   { get; set; }
-    public Currency Currency { get; set; } = Currency.COP;
+    public Guid         UserId   { get; set; }
+    public CurrencyType Currency { get; set; } = CurrencyType.COP;
 }

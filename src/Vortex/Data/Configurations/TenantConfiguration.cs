@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Vortex.Enums;
 using Vortex.Models;
 
 namespace Vortex.Data.Configurations;
@@ -19,7 +20,9 @@ public class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         builder.Property(t => t.ConnectionString).HasColumnName("connection_string").IsRequired();
         builder.Property(t => t.MainCurrency).HasColumnName("main_currency").HasConversion<string>();
         builder.Property(t => t.MaxTransactionLimit).HasColumnName("max_transaction_limit").HasColumnType("numeric(18,4)");
-        builder.Property(t => t.CommissionType).HasColumnName("commission_type").HasConversion<string>();
+        // DB stores uppercase ('FIXED','PERCENTAGE')
+        builder.Property(t => t.CommissionType).HasColumnName("commission_type")
+            .HasConversion(v => v.ToString().ToUpper(), v => Enum.Parse<CommissionType>(v, true));
         builder.Property(t => t.CommissionValue).HasColumnName("commission_value").HasColumnType("numeric(18,4)");
         builder.Property(t => t.ExchangeRates)
             .HasColumnName("exchange_rates")
