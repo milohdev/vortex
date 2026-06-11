@@ -7,7 +7,7 @@ using Vortex.Interfaces;
 namespace Vortex.Controllers.V1;
 
 [ApiController]
-[Route(ApiRoutes.V1 + "/transactions")]
+[Route(ApiRoutes.V1 + "/accounts/{accountId:guid}")]
 [Authorize]
 public class TransactionsController : ControllerBase
 {
@@ -17,6 +17,9 @@ public class TransactionsController : ControllerBase
 
     private Guid CurrentUserId =>
         Guid.Parse(User.FindFirst("user_id")!.Value);
+
+    private string CurrentRole =>
+        User.FindFirst("role")?.Value ?? "";
 
     private Guid ParseIdempotencyKey(out IActionResult? error)
     {
@@ -32,35 +35,33 @@ public class TransactionsController : ControllerBase
         ? cid : Guid.NewGuid();
 
     [HttpPost("deposit")]
-    public async Task<IActionResult> Deposit([FromBody] DepositRequest request)
+    public async Task<IActionResult> Deposit(Guid accountId, [FromBody] DepositRequest request)
     {
         var key = ParseIdempotencyKey(out var err);
         if (err is not null) return err;
 
-        var result = await _service.DepositAsync(CurrentUserId, request, key, CorrelationId);
+        var result = await _service.DepositAsync(CurrentUserId, accountId, request, key, CorrelationId, CurrentRole);
         return Ok(ApiResponse<TransactionResponse>.Ok(result));
     }
 
     [HttpPost("withdraw")]
-    public async Task<IActionResult> Withdraw([FromBody] WithdrawRequest request)
+    public async Task<IActionResult> Withdraw(Guid accountId, [FromBody] WithdrawRequest request)
     {
         var key = ParseIdempotencyKey(out var err);
         if (err is not null) return err;
 
-        var result = await _service.WithdrawAsync(CurrentUserId, request, key, CorrelationId);
+        var result = await _service.WithdrawAsync(CurrentUserId, accountId, request, key, CorrelationId, CurrentRole);
         return Ok(ApiResponse<TransactionResponse>.Ok(result));
     }
 
-    [HttpGet]
+    [HttpGet("/" + ApiRoutes.V1 + "/transactions")]
     public async Task<IActionResult> GetTransactions([FromQuery] GetTransactionsRequest request)
     {
         var userIdClaim = User.FindFirst("user_id")?.Value;
         if (!Guid.TryParse(userIdClaim, out var userId))
             return Unauthorized(ApiResponse<object>.Fail("UNAUTHORIZED", "Invalid user token."));
 
-        var role = User.FindFirst("role")?.Value ?? "Cliente";
-
-        var result = await _service.GetTransactionsAsync(request, userId, role);
+        var result = await _service.GetTransactionsAsync(request, userId, CurrentRole);
         return Ok(ApiResponse<PagedTransactionsResponse>.Ok(result));
     }
 }
