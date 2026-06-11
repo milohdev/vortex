@@ -18,13 +18,11 @@ public class AccountsController : ControllerBase
     private Guid CurrentUserId =>
         Guid.Parse(User.FindFirst("user_id")!.Value);
 
-    private bool IsAdmin => User.IsInRole("Administrador");
-
     // Admin only — creates an account for any user in the tenant
     [HttpPost]
+    [Authorize(Roles = "Administrador")]
     public async Task<IActionResult> Create([FromBody] CreateAccountRequest request)
     {
-        if (!IsAdmin) return Forbid();
         var result = await _service.CreateAccountAsync(request);
         return Ok(ApiResponse<AccountResponse>.Ok(result));
     }
@@ -33,7 +31,8 @@ public class AccountsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var result = await _service.GetAccountsAsync(CurrentUserId, IsAdmin);
+        var isAdmin = User.IsInRole("Administrador");
+        var result = await _service.GetAccountsAsync(CurrentUserId, isAdmin);
         return Ok(ApiResponse<IEnumerable<AccountResponse>>.Ok(result));
     }
 
@@ -41,33 +40,34 @@ public class AccountsController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id)
     {
-        var result = await _service.GetAccountAsync(id, CurrentUserId, IsAdmin);
+        var isAdmin = User.IsInRole("Administrador");
+        var result = await _service.GetAccountAsync(id, CurrentUserId, isAdmin);
         return Ok(ApiResponse<AccountResponse>.Ok(result));
     }
 
     // Admin only — sets status to inactive
     [HttpPut("{id:guid}/deactivate")]
+    [Authorize(Roles = "Administrador")]
     public async Task<IActionResult> Deactivate(Guid id)
     {
-        if (!IsAdmin) return Forbid();
         var result = await _service.DeactivateAccountAsync(id);
         return Ok(ApiResponse<AccountResponse>.Ok(result));
     }
 
     // Admin only — reactivates an inactive account
     [HttpPut("{id:guid}/activate")]
+    [Authorize(Roles = "Administrador")]
     public async Task<IActionResult> Activate(Guid id)
     {
-        if (!IsAdmin) return Forbid();
         var result = await _service.ActivateAccountAsync(id);
         return Ok(ApiResponse<AccountResponse>.Ok(result));
     }
 
     // Admin only — blocks the account permanently (irreversible)
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = "Administrador")]
     public async Task<IActionResult> Delete(Guid id)
     {
-        if (!IsAdmin) return Forbid();
         var result = await _service.BlockAccountAsync(id);
         return Ok(ApiResponse<AccountResponse>.Ok(result));
     }
