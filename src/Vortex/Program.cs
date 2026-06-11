@@ -13,6 +13,8 @@ using Vortex.Data;
 using Vortex.Data.Seed;
 using Vortex.Interfaces;
 using Vortex.Mappings;
+using Microsoft.OpenApi;
+using Vortex.Filters;
 using Vortex.Middlewares;
 using Vortex.Services;
 
@@ -28,7 +30,24 @@ builder.Services.AddControllers()
     .AddJsonOptions(opts => opts.JsonSerializerOptions.Converters
         .Add(new JsonStringEnumConverter()));
 
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((document, context, cancellationToken) =>
+    {
+        var components = document.Components ??= new OpenApiComponents();
+        components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+        {
+            Name         = "Authorization",
+            Type         = SecuritySchemeType.Http,
+            Scheme       = "bearer",
+            BearerFormat = "JWT",
+            In           = ParameterLocation.Header,
+            Description  = "Ingresa tu token JWT"
+        };
+        return Task.CompletedTask;
+    });
+    options.AddOperationTransformer<AuthorizeOperationFilter>();
+});
 
 // ── Central DB ───────────────────────────────────────────────────────────────
 var centralDataSource = new NpgsqlDataSourceBuilder(connectionString).Build();
