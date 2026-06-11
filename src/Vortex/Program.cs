@@ -31,16 +31,15 @@ builder.Services.AddControllers()
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new() { Title = "Vortex API", Version = "v1" });
-    var scheme = new OpenApiSecurityScheme
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
-        Name         = "Authorization de JWT",
+        Name         = "Authorization",
         Type         = SecuritySchemeType.Http,
         Scheme       = "bearer",
         BearerFormat = "JWT",
         In           = ParameterLocation.Header,
-        Description  = "Paste your JWT token here (without the 'Bearer ' prefix)."
-    };
-    c.AddSecurityDefinition("Bearer", scheme);
+        Description  = "Ingresa tu token JWT"
+    });
     c.AddSecurityRequirement(_ => new OpenApiSecurityRequirement
     {
         { new OpenApiSecuritySchemeReference("Bearer", null), new List<string>() }

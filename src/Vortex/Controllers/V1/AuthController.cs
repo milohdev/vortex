@@ -33,11 +33,4 @@ public class AuthController : ControllerBase
         return Ok(ApiResponse<RegisterResponse>.Ok(result));
     }
 
-    [HttpGet("debug")]
-    [Authorize]
-    public IActionResult Debug()
-    {
-        var claims = User.Claims.Select(c => new { c.Type, c.Value }).ToList();
-        return Ok(new { claims });
-    }
 }
