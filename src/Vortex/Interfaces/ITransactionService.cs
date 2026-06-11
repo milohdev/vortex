@@ -5,8 +5,8 @@ namespace Vortex.Interfaces;
 
 public interface ITransactionService
 {
-    Task<TransactionResponse>       DepositAsync(Guid userId, DepositRequest request, Guid idempotencyKey, Guid correlationId);
-    Task<TransactionResponse>       WithdrawAsync(Guid userId, WithdrawRequest request, Guid idempotencyKey, Guid correlationId);
+    Task<TransactionResponse>       DepositAsync(Guid userId, Guid accountId, DepositRequest request, Guid idempotencyKey, Guid correlationId, string role);
+    Task<TransactionResponse>       WithdrawAsync(Guid userId, Guid accountId, WithdrawRequest request, Guid idempotencyKey, Guid correlationId, string role);
     Task<TransactionResponse>       TransferAsync(Guid userId, TransferRequest request, Guid idempotencyKey, Guid correlationId);
     Task<PagedTransactionsResponse> GetTransactionsAsync(GetTransactionsRequest request, Guid userId, string role);
 }

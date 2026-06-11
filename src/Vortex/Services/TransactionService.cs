@@ -33,16 +33,21 @@ public class TransactionService : ITransactionService
     }
 
     public async Task<TransactionResponse> DepositAsync(
-        Guid userId, DepositRequest request, Guid idempotencyKey, Guid correlationId)
+        Guid userId, Guid accountId, DepositRequest request, Guid idempotencyKey, Guid correlationId, string role)
     {
-        var account = await _db.Accounts.FindAsync(request.AccountId)
-            ?? throw new NotFoundException("Account", request.AccountId);
+        var account = await _db.Accounts.FindAsync(accountId)
+            ?? throw new NotFoundException("Account", accountId);
 
         if (account.Status != AccountStatus.Active)
             throw new InactiveAccountException("Account is not active.");
 
-        if (account.UserId != userId)
+        var isAdmin = role.Equals("Administrador", StringComparison.OrdinalIgnoreCase);
+        if (account.UserId != userId && !isAdmin)
             throw new UnauthorizedTenantException("Access denied to this account.");
+
+        var tenant = await GetTenantConfigAsync();
+        if (request.Amount > tenant.MaxTransactionLimit)
+            throw new DomainException($"Amount exceeds the maximum transaction limit of {tenant.MaxTransactionLimit}.");
 
         account.Balance  += request.Amount;
         account.UpdatedAt = DateTime.UtcNow;
@@ -58,7 +63,8 @@ public class TransactionService : ITransactionService
             convertedAmount:  request.Amount,
             destCurrency:     account.Currency,
             idempotencyKey:   idempotencyKey,
-            correlationId:    correlationId);
+            correlationId:    correlationId,
+            description:      request.Description);
 
         _db.Transactions.Add(transaction);
         await _db.SaveChangesAsync();
@@ -67,19 +73,19 @@ public class TransactionService : ITransactionService
     }
 
     public async Task<TransactionResponse> WithdrawAsync(
-        Guid userId, WithdrawRequest request, Guid idempotencyKey, Guid correlationId)
+        Guid userId, Guid accountId, WithdrawRequest request, Guid idempotencyKey, Guid correlationId, string role)
     {
-        var account = await _db.Accounts.FindAsync(request.AccountId)
-            ?? throw new NotFoundException("Account", request.AccountId);
+        var account = await _db.Accounts.FindAsync(accountId)
+            ?? throw new NotFoundException("Account", accountId);
 
         if (account.Status != AccountStatus.Active)
             throw new InactiveAccountException("Account is not active.");
 
-        if (account.UserId != userId)
+        var isAdmin = role.Equals("Administrador", StringComparison.OrdinalIgnoreCase);
+        if (account.UserId != userId && !isAdmin)
             throw new UnauthorizedTenantException("Access denied to this account.");
 
         var tenant = await GetTenantConfigAsync();
-
         if (request.Amount > tenant.MaxTransactionLimit)
             throw new DomainException($"Amount exceeds the maximum transaction limit of {tenant.MaxTransactionLimit}.");
 
@@ -100,7 +106,8 @@ public class TransactionService : ITransactionService
             convertedAmount:  request.Amount,
             destCurrency:     account.Currency,
             idempotencyKey:   idempotencyKey,
-            correlationId:    correlationId);
+            correlationId:    correlationId,
+            description:      request.Description);
 
         _db.Transactions.Add(transaction);
         await _db.SaveChangesAsync();
@@ -175,7 +182,8 @@ public class TransactionService : ITransactionService
                 convertedAmount:  convertedAmount,
                 destCurrency:     destination.Currency,
                 idempotencyKey:   idempotencyKey,
-                correlationId:    correlationId);
+                correlationId:    correlationId,
+                description:      request.Description);
 
             _db.Transactions.Add(transaction);
             await _db.SaveChangesAsync();
@@ -261,7 +269,7 @@ public class TransactionService : ITransactionService
         TransactionType type, Guid? sourceAccountId, Guid? destAccountId,
         decimal amount, Currency originalCurrency, decimal commission,
         decimal exchangeRate, decimal convertedAmount, Currency destCurrency,
-        Guid idempotencyKey, Guid correlationId)
+        Guid idempotencyKey, Guid correlationId, string? description = null)
     {
         return new Transaction
         {
@@ -276,6 +284,7 @@ public class TransactionService : ITransactionService
             ConvertedAmount  = convertedAmount,
             DestCurrency     = destCurrency,
             Status           = TransactionStatus.Success,
+            Description      = description,
             IdempotencyKey   = idempotencyKey.ToString(),
             CorrelationId    = correlationId.ToString(),
             CreatedAt        = DateTime.UtcNow

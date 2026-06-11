@@ -15,6 +15,7 @@ public class Transaction
     public decimal Commission { get; set; }
     public Guid? SourceAccountId { get; set; }
     public Guid? DestAccountId { get; set; }
+    public string? Description    { get; set; }
     public string? IdempotencyKey { get; set; }
     public string? CorrelationId { get; set; }
     public DateTime CreatedAt { get; set; }

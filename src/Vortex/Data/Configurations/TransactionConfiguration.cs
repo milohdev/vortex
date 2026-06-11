@@ -22,6 +22,7 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
         builder.Property(t => t.Commission).HasColumnName("commission").HasColumnType("numeric(18,2)");
         builder.Property(t => t.SourceAccountId).HasColumnName("source_account_id");
         builder.Property(t => t.DestAccountId).HasColumnName("dest_account_id");
+        builder.Property(t => t.Description).HasColumnName("description").HasMaxLength(500);
         builder.Property(t => t.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(256);
         builder.Property(t => t.CorrelationId).HasColumnName("correlation_id").HasMaxLength(256);
         builder.Property(t => t.CreatedAt).HasColumnName("created_at");
