@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Vortex.Enums;
 using Vortex.Models;
 
 namespace Vortex.Data.Configurations;
@@ -12,8 +13,16 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
         builder.HasKey(t => t.Id);
 
         builder.Property(t => t.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
-        builder.Property(t => t.Type).HasColumnName("type").HasConversion<string>();
-        builder.Property(t => t.Status).HasColumnName("status").HasConversion<string>();
+        builder.Property(t => t.Type)
+            .HasColumnName("type")
+            .HasConversion(
+                v => v == TransactionType.Deposit ? "deposit" : v == TransactionType.Withdrawal ? "withdrawal" : "transfer",
+                v => v == "deposit" ? TransactionType.Deposit : v == "withdrawal" ? TransactionType.Withdrawal : TransactionType.Transfer);
+        builder.Property(t => t.Status)
+            .HasColumnName("status")
+            .HasConversion(
+                v => v == TransactionStatus.Success ? "success" : "failed",
+                v => v == "success" ? TransactionStatus.Success : TransactionStatus.Failed);
         builder.Property(t => t.OriginalAmount).HasColumnName("original_amount").HasColumnType("numeric(18,2)");
         builder.Property(t => t.OriginalCurrency).HasColumnName("original_currency").HasConversion<string>();
         builder.Property(t => t.ConvertedAmount).HasColumnName("converted_amount").HasColumnType("numeric(18,2)");

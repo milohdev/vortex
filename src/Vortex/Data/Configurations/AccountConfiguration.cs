@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Vortex.Enums;
 using Vortex.Models;
 
 namespace Vortex.Data.Configurations;
@@ -17,7 +18,11 @@ public class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.HasIndex(a => a.AccountNumber).IsUnique().HasDatabaseName("uq_accounts_number");
         builder.Property(a => a.Currency).HasColumnName("currency").HasConversion<string>();
         builder.Property(a => a.Balance).HasColumnName("balance").HasColumnType("numeric(18,2)");
-        builder.Property(a => a.Status).HasColumnName("status").HasConversion<string>();
+        builder.Property(a => a.Status)
+            .HasColumnName("status")
+            .HasConversion(
+                v => v == AccountStatus.Active ? "active" : v == AccountStatus.Inactive ? "inactive" : "blocked",
+                v => v == "active" ? AccountStatus.Active : v == "inactive" ? AccountStatus.Inactive : AccountStatus.Blocked);
         builder.Property(a => a.CreatedAt).HasColumnName("created_at");
         builder.Property(a => a.UpdatedAt).HasColumnName("updated_at");
 
