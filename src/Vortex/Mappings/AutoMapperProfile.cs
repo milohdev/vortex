@@ -1,6 +1,7 @@
 using AutoMapper;
 using Vortex.DTOs.Request;
 using Vortex.DTOs.Response;
+using Vortex.DTOs.Response.Platform;
 using Vortex.Models;
 
 namespace Vortex.Mappings;
@@ -42,5 +43,11 @@ public class AutoMapperProfile : Profile
         CreateMap<Tenant, TenantConfigResponse>()
             .ForMember(d => d.CommissionType, o => o.MapFrom(s => s.CommissionType.ToString()))
             .ForMember(d => d.ExchangeRates,  o => o.MapFrom(s => s.ExchangeRates));
+
+        // ── Platform (Super Admin) ─────────────────────────────────────────────
+        CreateMap<Tenant, TenantListResponse>()
+            .ForMember(d => d.MainCurrency, o => o.MapFrom(s => s.MainCurrency.ToString()));
+
+        CreateMap<PlatformAdmin, PlatformAdminInfo>();
     }
 }

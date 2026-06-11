@@ -28,6 +28,18 @@ CREATE TABLE tenants (
     CONSTRAINT uq_tenants_slug UNIQUE (slug)
 );
 
+CREATE TABLE platform_admins (
+    id             UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    email          VARCHAR(150) NOT NULL,
+    password_hash  VARCHAR(255) NOT NULL,
+    first_name     VARCHAR(100) NOT NULL,
+    last_name      VARCHAR(100) NOT NULL,
+    is_active      BOOLEAN      NOT NULL DEFAULT true,
+    created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at     TIMESTAMPTZ  NULL,
+    CONSTRAINT uq_platform_admins_email UNIQUE (email)
+);
+
 -- =============================================
 -- BANKOS_TENANT_COOPERATIVA_ALFA
 -- =============================================

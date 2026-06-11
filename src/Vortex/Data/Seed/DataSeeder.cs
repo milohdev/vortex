@@ -26,6 +26,23 @@ public class DataSeeder
 
     public async Task SeedAsync()
     {
+        // Platform admin seed runs independently of tenant seed
+        if (!await _centralDb.PlatformAdmins.AnyAsync())
+        {
+            _centralDb.PlatformAdmins.Add(new PlatformAdmin
+            {
+                Id           = Guid.NewGuid(),
+                Email        = "superadmin@vortex.com",
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("SuperAdmin1234!"),
+                FirstName    = "Super",
+                LastName     = "Admin",
+                IsActive     = true,
+                CreatedAt    = DateTime.UtcNow
+            });
+            await _centralDb.SaveChangesAsync();
+            _logger.LogInformation("Seed: platform admin created.");
+        }
+
         if (await _centralDb.Tenants.AnyAsync())
         {
             _logger.LogInformation("Seed: tenants already exist, skipping.");

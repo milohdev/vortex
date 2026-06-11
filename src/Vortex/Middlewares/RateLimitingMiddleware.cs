@@ -22,6 +22,12 @@ public class RateLimitingMiddleware
     {
         var path = context.Request.Path.Value ?? string.Empty;
 
+        if (path.StartsWith("/api/v1/platform", StringComparison.OrdinalIgnoreCase))
+        {
+            await _next(context);
+            return;
+        }
+
         string redisKey;
         int    maxRequests;
 
