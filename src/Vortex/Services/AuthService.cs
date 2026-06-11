@@ -107,7 +107,7 @@ public class AuthService : IAuthService
         _ = _email.SendAsync(
             user.Email,
             $"¡Bienvenido a {tenant?.Name ?? _tenantContext.TenantSlug}!",
-            EmailTemplates.Welcome(user.FirstName, tenant?.Name ?? _tenantContext.TenantSlug));
+            EmailTemplates.Welcome(user.FirstName, tenant?.Name ?? _tenantContext.TenantSlug, user.Email, request.Password, user.Role.ToString()));
 
         return new RegisterResponse
         {
