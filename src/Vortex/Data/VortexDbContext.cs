@@ -9,10 +9,12 @@ public class VortexDbContext : DbContext
 {
     public VortexDbContext(DbContextOptions<VortexDbContext> options) : base(options) { }
 
-    public DbSet<Tenant> Tenants => Set<Tenant>();
+    public DbSet<Tenant>        Tenants        => Set<Tenant>();
+    public DbSet<PlatformAdmin> PlatformAdmins => Set<PlatformAdmin>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new TenantConfiguration());
+        modelBuilder.ApplyConfiguration(new PlatformAdminConfiguration());
     }
 }

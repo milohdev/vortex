@@ -102,6 +102,7 @@ builder.Services.AddScoped<TenantDbContext>(sp =>
 
 // ── Services ─────────────────────────────────────────────────────────────────
 builder.Services.AddScoped<DataSeeder>();
+builder.Services.AddScoped<IPlatformService,    PlatformService>();
 builder.Services.AddScoped<IAuthService,        AuthService>();
 builder.Services.AddScoped<IAccountService,     AccountService>();
 builder.Services.AddScoped<IAuditService,       AuditService>();
