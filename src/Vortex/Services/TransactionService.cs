@@ -140,10 +140,16 @@ public class TransactionService : ITransactionService
         var destination = await _db.Accounts.FindAsync(request.DestinationAccountId)
             ?? throw new NotFoundException("Destination account", request.DestinationAccountId);
 
+        if (request.SourceAccountId == request.DestinationAccountId)
+            throw new DomainException("SAME_ACCOUNT_TRANSFER: Source and destination accounts must be different.");
+
         if (source.Status != AccountStatus.Active)
             throw new InactiveAccountException("Source account is not active.");
-        if (destination.Status != AccountStatus.Active)
-            throw new InactiveAccountException("Destination account is not active.");
+        if (destination.Status == AccountStatus.Blocked)
+            throw new DomainException("DESTINATION_ACCOUNT_BLOCKED: The destination account has been permanently blocked.");
+
+        if (destination.Status == AccountStatus.Inactive)
+            throw new DomainException("DESTINATION_ACCOUNT_INACTIVE: The destination account is inactive and cannot receive funds.");
 
         if (source.UserId != userId)
             throw new UnauthorizedTenantException("Access denied to the source account.");
