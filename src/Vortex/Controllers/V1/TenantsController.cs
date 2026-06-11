@@ -15,7 +15,7 @@ public class TenantsController : ControllerBase
 
     public TenantsController(ITenantService service) => _service = service;
 
-    private bool IsAdmin => User.Claims.Any(c => c.Type == "role" && c.Value == "Administrador");
+    private bool IsAdmin => User.IsInRole("Administrador");
 
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> UpdateConfig(Guid id, [FromBody] UpdateTenantConfigRequest request)

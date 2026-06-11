@@ -14,7 +14,7 @@ public class AuthController : ControllerBase
 
     public AuthController(IAuthService authService) => _authService = authService;
 
-    private bool IsAdmin => User.Claims.Any(c => c.Type == "role" && c.Value == "Administrador");
+    private bool IsAdmin => User.IsInRole("Administrador");
 
     [HttpPost("login")]
     [AllowAnonymous]

@@ -15,7 +15,7 @@ public class AuditLogsController : ControllerBase
 
     public AuditLogsController(IAuditLogQueryService service) => _service = service;
 
-    private bool IsAdmin => User.Claims.Any(c => c.Type == "role" && c.Value == "Administrador");
+    private bool IsAdmin => User.IsInRole("Administrador");
 
     [HttpGet]
     public async Task<IActionResult> GetAuditLogs([FromQuery] GetAuditLogsRequest request)
