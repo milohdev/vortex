@@ -106,6 +106,7 @@ builder.Services.AddScoped<ITransactionService,    TransactionService>();
 builder.Services.AddScoped<IAuditLogQueryService,  AuditLogQueryService>();
 builder.Services.AddScoped<RedisIdempotencyService>();
 builder.Services.AddHttpClient<WebhookService>();
+builder.Services.AddHttpClient<IEmailService, EmailService>();
 
 // ── Validators & AutoMapper ───────────────────────────────────────────────────
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
