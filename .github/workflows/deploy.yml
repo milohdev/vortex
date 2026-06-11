@@ -44,6 +44,7 @@ jobs:
             echo "ConnectionStrings__Mongo=mongodb://vortex:VortexMongo2026Dev!@mongo:27017" >> .env
             echo "ASPNETCORE_ENVIRONMENT=Development" >> .env
             echo "JWT_SECRET=VortexHackathon2026SuperSecretKeyQueDebeSerLargaMinimo32Chars" >> .env
+            echo "Resend__ApiKey=${{ secrets.RESEND_API_KEY }}" >> .env
           fi
           # 3. Levantar servicios
           echo ">>> Building and starting containers..."
