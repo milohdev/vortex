@@ -28,6 +28,7 @@ builder.Services.AddControllers()
     .AddJsonOptions(opts => opts.JsonSerializerOptions.Converters
         .Add(new JsonStringEnumConverter()));
 
+builder.Services.AddOpenApi();
 
 // ── Central DB ───────────────────────────────────────────────────────────────
 var centralDataSource = new NpgsqlDataSourceBuilder(connectionString).Build();
@@ -96,6 +97,14 @@ builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddAutoMapper(cfg => cfg.AddProfile<AutoMapperProfile>());
 
 var app = builder.Build();
+
+app.MapOpenApi();
+app.MapScalarApiReference(options =>
+{
+    options.WithTitle("Vortex API");
+    options.WithTheme(ScalarTheme.DeepSpace);
+    options.WithDefaultHttpClient(ScalarTarget.CSharp, ScalarClient.HttpClient);
+});
 
 // ── Middleware pipeline ───────────────────────────────────────────────────────
 app.UseMiddleware<ExceptionHandlingMiddleware>();
