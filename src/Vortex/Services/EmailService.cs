@@ -16,6 +16,8 @@ public class EmailService : IEmailService
 
     public async Task SendAsync(string to, string subject, string htmlBody)
     {
+        Console.WriteLine($"[EmailService] Sending email to {to}, subject: {subject}, apiKey present: {!string.IsNullOrEmpty(_apiKey)}");
+
         if (string.IsNullOrEmpty(_apiKey)) return;
 
         try
@@ -35,9 +37,9 @@ public class EmailService : IEmailService
             );
             await _httpClient.SendAsync(request);
         }
-        catch
+        catch (Exception ex)
         {
-            // Fire-and-forget — no romper la operación si el email falla
+            Console.WriteLine($"[EmailService] Error sending email to {to}: {ex.Message}");
         }
     }
 }
