@@ -34,8 +34,9 @@ builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer((document, context, cancellationToken) =>
     {
-        var components = document.Components ??= new OpenApiComponents();
-        components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
         {
             Name         = "Authorization",
             Type         = SecuritySchemeType.Http,
