@@ -97,6 +97,8 @@ public class AccountService : IAccountService
 
         account.Status    = AccountStatus.Active;
         account.UpdatedAt = DateTime.UtcNow;
+        _db.Entry(account).Property(a => a.Status).IsModified    = true;
+        _db.Entry(account).Property(a => a.UpdatedAt).IsModified = true;
         await _db.SaveChangesAsync();
 
         return _mapper.Map<AccountResponse>(account);

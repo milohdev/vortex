@@ -5,13 +5,11 @@ using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi;
 using MongoDB.Driver;
 using Npgsql;
 using StackExchange.Redis;
 using Vortex.Data;
 using Vortex.Data.Seed;
-using Vortex.Filters;
 using Vortex.Interfaces;
 using Vortex.Mappings;
 using Vortex.Middlewares;
@@ -29,21 +27,6 @@ builder.Services.AddControllers()
     .AddJsonOptions(opts => opts.JsonSerializerOptions.Converters
         .Add(new JsonStringEnumConverter()));
 
-builder.Services.AddSwaggerGen(c =>
-{
-    c.SwaggerDoc("v1", new() { Title = "Vortex API", Version = "v1" });
-    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Name         = "Authorization",
-        Type         = SecuritySchemeType.Http,
-        Scheme       = "bearer",
-        BearerFormat = "JWT",
-        In           = ParameterLocation.Header,
-        Description  = "Ingresa tu token JWT"
-    });
-    c.OperationFilter<AuthorizeOperationFilter>();
-    c.OperationFilter<SwaggerHeaderFilter>();
-});
 
 // ── Central DB ───────────────────────────────────────────────────────────────
 var centralDataSource = new NpgsqlDataSourceBuilder(connectionString).Build();
@@ -111,9 +94,6 @@ builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddAutoMapper(cfg => cfg.AddProfile<AutoMapperProfile>());
 
 var app = builder.Build();
-
-app.UseSwagger();
-app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "Vortex API v1"));
 
 // ── Middleware pipeline ───────────────────────────────────────────────────────
 app.UseMiddleware<ExceptionHandlingMiddleware>();
