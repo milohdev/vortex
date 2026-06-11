@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using MongoDB.Driver;
 using Npgsql;
 using StackExchange.Redis;
+using Scalar.AspNetCore;
 using Vortex.Data;
 using Vortex.Data.Seed;
 using Vortex.Interfaces;
@@ -88,6 +89,7 @@ builder.Services.AddScoped<ITransactionService,    TransactionService>();
 builder.Services.AddScoped<IAuditLogQueryService,  AuditLogQueryService>();
 builder.Services.AddScoped<RedisIdempotencyService>();
 builder.Services.AddHttpClient<WebhookService>();
+builder.Services.AddHttpClient<IEmailService, EmailService>();
 
 // ── Validators & AutoMapper ───────────────────────────────────────────────────
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();

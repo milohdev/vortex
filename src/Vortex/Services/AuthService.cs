@@ -15,21 +15,24 @@ namespace Vortex.Services;
 // Auth requires both DBs: central to look up the tenant, then tenant DB to verify credentials.
 public class AuthService : IAuthService
 {
-    private readonly VortexDbContext _centralDb;
+    private readonly VortexDbContext       _centralDb;
     private readonly TenantDataSourceCache _dataSourceCache;
-    private readonly ITenantContext _tenantContext;
-    private readonly IConfiguration _config;
+    private readonly ITenantContext        _tenantContext;
+    private readonly IConfiguration        _config;
+    private readonly IEmailService         _email;
 
     public AuthService(
         VortexDbContext centralDb,
         TenantDataSourceCache dataSourceCache,
         ITenantContext tenantContext,
-        IConfiguration config)
+        IConfiguration config,
+        IEmailService email)
     {
-        _centralDb = centralDb;
+        _centralDb       = centralDb;
         _dataSourceCache = dataSourceCache;
-        _tenantContext = tenantContext;
-        _config = config;
+        _tenantContext   = tenantContext;
+        _config          = config;
+        _email           = email;
     }
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request)
@@ -98,6 +101,13 @@ public class AuthService : IAuthService
 
         tenantDb.Users.Add(user);
         await tenantDb.SaveChangesAsync();
+
+        var tenant = await _centralDb.Tenants.AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == _tenantContext.TenantId);
+        _ = _email.SendAsync(
+            user.Email,
+            $"¡Bienvenido a {tenant?.Name ?? _tenantContext.TenantSlug}!",
+            EmailTemplates.Welcome(user.FirstName, tenant?.Name ?? _tenantContext.TenantSlug));
 
         return new RegisterResponse
         {

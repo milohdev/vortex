@@ -17,6 +17,8 @@ public class TenantResolutionMiddleware
         var path = context.Request.Path.Value ?? string.Empty;
 
         if (path.StartsWith("/swagger", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/scalar", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/openapi", StringComparison.OrdinalIgnoreCase)
             || path.Equals("/api/v1/auth/login", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("/api/v1/health", StringComparison.OrdinalIgnoreCase))
         {
