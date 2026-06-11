@@ -40,10 +40,7 @@ builder.Services.AddSwaggerGen(c =>
         In           = ParameterLocation.Header,
         Description  = "Ingresa tu token JWT"
     });
-    c.AddSecurityRequirement(_ => new OpenApiSecurityRequirement
-    {
-        { new OpenApiSecuritySchemeReference("Bearer", null), new List<string>() }
-    });
+    c.OperationFilter<AuthorizeOperationFilter>();
     c.OperationFilter<SwaggerHeaderFilter>();
 });
 
