@@ -17,19 +17,22 @@ public class TransactionService : ITransactionService
     private readonly VortexDbContext _centralDb;
     private readonly WebhookService  _webhook;
     private readonly IMapper         _mapper;
+    private readonly IEmailService   _email;
 
     public TransactionService(
         TenantDbContext db,
         ITenantContext  tenantContext,
         VortexDbContext centralDb,
         WebhookService  webhook,
-        IMapper         mapper)
+        IMapper         mapper,
+        IEmailService   email)
     {
         _db            = db;
         _tenantContext = tenantContext;
         _centralDb     = centralDb;
         _webhook       = webhook;
         _mapper        = mapper;
+        _email         = email;
     }
 
     public async Task<TransactionResponse> DepositAsync(
@@ -68,6 +71,13 @@ public class TransactionService : ITransactionService
 
         _db.Transactions.Add(transaction);
         await _db.SaveChangesAsync();
+
+        var owner = await _db.Users.FindAsync(account.UserId);
+        if (owner is not null)
+            _ = _email.SendAsync(
+                owner.Email,
+                "Depósito recibido",
+                EmailTemplates.Deposit(owner.FirstName, request.Amount, account.Currency.ToString(), account.Balance));
 
         return _mapper.Map<TransactionResponse>(transaction);
     }
@@ -111,6 +121,13 @@ public class TransactionService : ITransactionService
 
         _db.Transactions.Add(transaction);
         await _db.SaveChangesAsync();
+
+        var owner = await _db.Users.FindAsync(account.UserId);
+        if (owner is not null)
+            _ = _email.SendAsync(
+                owner.Email,
+                "Retiro realizado",
+                EmailTemplates.Withdrawal(owner.FirstName, request.Amount, account.Currency.ToString(), account.Balance));
 
         return _mapper.Map<TransactionResponse>(transaction);
     }
@@ -188,6 +205,28 @@ public class TransactionService : ITransactionService
             _db.Transactions.Add(transaction);
             await _db.SaveChangesAsync();
             await dbTxn.CommitAsync();
+
+            var sourceUser = await _db.Users.FindAsync(source.UserId);
+            if (sourceUser is not null)
+                _ = _email.SendAsync(
+                    sourceUser.Email,
+                    "Transferencia enviada",
+                    EmailTemplates.TransferSent(
+                        sourceUser.FirstName,
+                        request.Amount, source.Currency.ToString(),
+                        commission, totalDebit, source.Balance,
+                        destination.Id.ToString()));
+
+            var destUser = await _db.Users.FindAsync(destination.UserId);
+            if (destUser is not null)
+                _ = _email.SendAsync(
+                    destUser.Email,
+                    "Transferencia recibida",
+                    EmailTemplates.TransferReceived(
+                        destUser.FirstName,
+                        convertedAmount, destination.Currency.ToString(),
+                        destination.Balance,
+                        source.Id.ToString()));
 
             if (!string.IsNullOrEmpty(tenant.WebhookUrl))
             {
