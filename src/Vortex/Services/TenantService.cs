@@ -1,6 +1,10 @@
+using AutoMapper;
+using Microsoft.EntityFrameworkCore;
 using Vortex.Data;
 using Vortex.DTOs.Request;
 using Vortex.DTOs.Response;
+using Vortex.Enums;
+using Vortex.Exceptions;
 using Vortex.Interfaces;
 using Vortex.Models;
 
@@ -8,18 +12,56 @@ namespace Vortex.Services;
 
 public class TenantService : ITenantService
 {
-    private readonly VortexDbContext _db;
+    private readonly VortexDbContext _centralDb;
     private readonly ITenantContext  _tenantContext;
+    private readonly IMapper         _mapper;
 
-    public TenantService(VortexDbContext db, ITenantContext tenantContext)
+    public TenantService(VortexDbContext centralDb, ITenantContext tenantContext, IMapper mapper)
     {
-        _db            = db;
+        _centralDb     = centralDb;
         _tenantContext = tenantContext;
+        _mapper        = mapper;
     }
 
-    public Task<Tenant>            CreateTenantAsync(CreateTenantRequest request)        => throw new NotImplementedException();
-    public Task<TenantConfigResponse> GetConfigAsync()                                   => throw new NotImplementedException();
-    public Task<TenantConfigResponse> UpdateConfigAsync(UpdateTenantConfigRequest request) => throw new NotImplementedException();
-    public Task UpdateExchangeRatesAsync(IEnumerable<ExchangeRateRequest> rates)         => throw new NotImplementedException();
-    public Task UpdateWebhookAsync(WebhookConfigRequest request)                         => throw new NotImplementedException();
+    public async Task<TenantConfigResponse> UpdateConfigAsync(Guid tenantId, UpdateTenantConfigRequest request)
+    {
+        if (tenantId != _tenantContext.TenantId)
+            throw new DomainException("You can only modify your own tenant configuration.");
+
+        var tenant = await _centralDb.Tenants
+            .FirstOrDefaultAsync(t => t.Id == tenantId)
+            ?? throw new NotFoundException("Tenant", tenantId);
+
+        if (request.CommissionType != null)
+        {
+            if (!Enum.TryParse<CommissionType>(request.CommissionType, ignoreCase: true, out var ct))
+                throw new DomainException($"Invalid commission type '{request.CommissionType}'. Must be 'Fixed' or 'Percentage'.");
+            tenant.CommissionType = ct;
+        }
+
+        if (request.CommissionValue.HasValue)
+            tenant.CommissionValue = request.CommissionValue.Value;
+
+        if (request.MaxTransactionLimit.HasValue)
+            tenant.MaxTransactionLimit = request.MaxTransactionLimit.Value;
+
+        if (request.ExchangeRates != null)
+            tenant.ExchangeRates = request.ExchangeRates
+                .Select(r => new ExchangeRate { From = r.From, To = r.To, Rate = r.Rate })
+                .ToList();
+
+        if (request.WebhookUrl != null)
+            tenant.WebhookUrl = request.WebhookUrl == "" ? null : request.WebhookUrl;
+
+        tenant.UpdatedAt = DateTime.UtcNow;
+
+        await _centralDb.SaveChangesAsync();
+
+        return _mapper.Map<TenantConfigResponse>(tenant);
+    }
+
+    public Task<Tenant>            CreateTenantAsync(CreateTenantRequest request)               => throw new NotImplementedException();
+    public Task<TenantConfigResponse> GetConfigAsync()                                           => throw new NotImplementedException();
+    public Task UpdateExchangeRatesAsync(IEnumerable<ExchangeRateRequest> rates)                => throw new NotImplementedException();
+    public Task UpdateWebhookAsync(WebhookConfigRequest request)                                => throw new NotImplementedException();
 }
