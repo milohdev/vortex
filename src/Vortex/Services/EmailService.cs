@@ -16,7 +16,7 @@ public class EmailService : IEmailService
 
     public async Task SendAsync(string to, string subject, string htmlBody)
     {
-        Console.WriteLine($"[EmailService] Sending email to {to}, subject: {subject}, apiKey present: {!string.IsNullOrEmpty(_apiKey)}");
+        Console.WriteLine($"[EmailService] Sending email to {to}, subject: {subject}");
 
         if (string.IsNullOrEmpty(_apiKey)) return;
 
