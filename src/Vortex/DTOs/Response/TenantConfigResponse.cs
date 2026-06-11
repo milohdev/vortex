@@ -13,4 +13,5 @@ public class TenantConfigResponse
     public decimal  CommissionValue     { get; set; }
     public List<ExchangeRateResponse> ExchangeRates { get; set; } = new();
     public string?  WebhookUrl          { get; set; }
+    public bool     IsActive            { get; set; }
 }
