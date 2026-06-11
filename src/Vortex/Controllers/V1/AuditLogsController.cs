@@ -15,13 +15,10 @@ public class AuditLogsController : ControllerBase
 
     public AuditLogsController(IAuditLogQueryService service) => _service = service;
 
-    private bool IsAdmin => User.IsInRole("Administrador");
-
     [HttpGet]
+    [Authorize(Roles = "Administrador")]
     public async Task<IActionResult> GetAuditLogs([FromQuery] GetAuditLogsRequest request)
     {
-        if (!IsAdmin) return Forbid();
-
         var tenantIdClaim = User.FindFirst("tenant_id")?.Value;
         if (!Guid.TryParse(tenantIdClaim, out var tenantId))
             return Unauthorized(ApiResponse<object>.Fail("UNAUTHORIZED", "Invalid tenant token."));

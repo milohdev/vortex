@@ -15,12 +15,10 @@ public class TenantsController : ControllerBase
 
     public TenantsController(ITenantService service) => _service = service;
 
-    private bool IsAdmin => User.IsInRole("Administrador");
-
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = "Administrador")]
     public async Task<IActionResult> UpdateConfig(Guid id, [FromBody] UpdateTenantConfigRequest request)
     {
-        if (!IsAdmin) return Forbid();
         var result = await _service.UpdateConfigAsync(id, request);
         return Ok(ApiResponse<TenantConfigResponse>.Ok(result));
     }
