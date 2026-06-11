@@ -32,4 +32,12 @@ public class AuthController : ControllerBase
         var result = await _authService.RegisterAsync(request);
         return Ok(ApiResponse<RegisterResponse>.Ok(result));
     }
+
+    [HttpGet("debug")]
+    [Authorize]
+    public IActionResult Debug()
+    {
+        var claims = User.Claims.Select(c => new { c.Type, c.Value }).ToList();
+        return Ok(new { claims });
+    }
 }
