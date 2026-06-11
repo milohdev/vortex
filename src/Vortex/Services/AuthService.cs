@@ -124,8 +124,7 @@ public class AuthService : IAuthService
             new Claim("user_id", user.Id.ToString()),
             new Claim("email", user.Email),
             new Claim("tenant_slug", tenantSlug),
-            new Claim("role", user.Role.ToString()),
-            new Claim(ClaimTypes.Role, user.Role.ToString())
+            new Claim("role", user.Role.ToString())
         };
 
         var token = new JwtSecurityToken(

@@ -74,7 +74,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateIssuer           = false,
             ValidateAudience         = false,
             ClockSkew                = TimeSpan.Zero,
-            RoleClaimType            = System.Security.Claims.ClaimTypes.Role
+            RoleClaimType            = "role"
         };
     });
 
