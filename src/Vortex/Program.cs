@@ -10,6 +10,7 @@ using Npgsql;
 using StackExchange.Redis;
 using Vortex.Data;
 using Vortex.Data.Seed;
+using Vortex.Filters;
 using Vortex.Interfaces;
 using Vortex.Mappings;
 using Vortex.Middlewares;
@@ -44,6 +45,7 @@ builder.Services.AddSwaggerGen(c =>
     {
         { new OpenApiSecuritySchemeReference("Bearer", null), new List<string>() }
     });
+    c.OperationFilter<SwaggerHeaderFilter>();
 });
 
 // ── Central DB ───────────────────────────────────────────────────────────────
