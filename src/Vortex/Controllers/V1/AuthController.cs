@@ -14,6 +14,8 @@ public class AuthController : ControllerBase
 
     public AuthController(IAuthService authService) => _authService = authService;
 
+    private bool IsAdmin => User.Claims.Any(c => c.Type == "role" && c.Value == "Administrador");
+
     [HttpPost("login")]
     [AllowAnonymous]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
@@ -23,9 +25,10 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
-    [Authorize(Roles = "Administrador")]
+    [Authorize]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
+        if (!IsAdmin) return Forbid();
         var result = await _authService.RegisterAsync(request);
         return Ok(ApiResponse<RegisterResponse>.Ok(result));
     }

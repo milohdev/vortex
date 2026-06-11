@@ -18,7 +18,7 @@ public class AccountsController : ControllerBase
     private Guid CurrentUserId =>
         Guid.Parse(User.FindFirst("user_id")!.Value);
 
-    private bool IsAdmin => User.IsInRole("Administrador");
+    private bool IsAdmin => User.Claims.Any(c => c.Type == "role" && c.Value == "Administrador");
 
     // Admin only — creates an account for any user in the tenant
     [HttpPost]

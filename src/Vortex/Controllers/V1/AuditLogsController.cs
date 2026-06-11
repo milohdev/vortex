@@ -8,16 +8,20 @@ namespace Vortex.Controllers.V1;
 
 [ApiController]
 [Route(ApiRoutes.V1 + "/audit-logs")]
-[Authorize(Roles = "Administrador")]
+[Authorize]
 public class AuditLogsController : ControllerBase
 {
     private readonly IAuditLogQueryService _service;
 
     public AuditLogsController(IAuditLogQueryService service) => _service = service;
 
+    private bool IsAdmin => User.Claims.Any(c => c.Type == "role" && c.Value == "Administrador");
+
     [HttpGet]
     public async Task<IActionResult> GetAuditLogs([FromQuery] GetAuditLogsRequest request)
     {
+        if (!IsAdmin) return Forbid();
+
         var tenantIdClaim = User.FindFirst("tenant_id")?.Value;
         if (!Guid.TryParse(tenantIdClaim, out var tenantId))
             return Unauthorized(ApiResponse<object>.Fail("UNAUTHORIZED", "Invalid tenant token."));
