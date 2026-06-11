@@ -9,6 +9,7 @@ using Microsoft.OpenApi;
 using MongoDB.Driver;
 using Npgsql;
 using StackExchange.Redis;
+using Scalar.AspNetCore;
 using Vortex.Data;
 using Vortex.Data.Seed;
 using Vortex.Filters;
@@ -112,8 +113,16 @@ builder.Services.AddAutoMapper(cfg => cfg.AddProfile<AutoMapperProfile>());
 
 var app = builder.Build();
 
-app.UseSwagger();
-app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "Vortex API v1"));
+app.UseSwagger(options =>
+{
+    options.RouteTemplate = "openapi/{documentName}.json";
+});
+app.MapScalarApiReference(options =>
+{
+    options.WithTitle("Vortex API");
+    options.WithTheme(ScalarTheme.DeepSpace);
+    options.WithDefaultHttpClient(ScalarTarget.CSharp, ScalarClient.HttpClient);
+});
 
 // ── Middleware pipeline ───────────────────────────────────────────────────────
 app.UseMiddleware<ExceptionHandlingMiddleware>();
