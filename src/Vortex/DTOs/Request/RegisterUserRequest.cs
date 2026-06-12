@@ -9,4 +9,5 @@ public class RegisterRequest
     public string FirstName { get; set; } = default!;
     public string LastName { get; set; } = default!;
     public UserRole Role { get; set; }
+    public string DocumentNumber { get; set; } = default!;
 }

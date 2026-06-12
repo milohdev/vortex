@@ -95,6 +95,7 @@ public class AuthService : IAuthService
             FirstName = request.FirstName,
             LastName = request.LastName,
             Role = request.Role,
+            DocumentNumber = request.DocumentNumber,
             IsActive = true,
             CreatedAt = DateTime.UtcNow
         };
