@@ -15,12 +15,14 @@ public class AccountService : IAccountService
     private readonly TenantDbContext _db;
     private readonly ITenantContext  _tenantContext;
     private readonly IMapper         _mapper;
+    private readonly IAuditService   _auditService;
 
-    public AccountService(TenantDbContext db, ITenantContext tenantContext, IMapper mapper)
+    public AccountService(TenantDbContext db, ITenantContext tenantContext, IMapper mapper, IAuditService auditService)
     {
         _db            = db;
         _tenantContext = tenantContext;
         _mapper        = mapper;
+        _auditService  = auditService;
     }
 
     public async Task<AccountResponse> CreateAccountAsync(CreateAccountRequest request)
@@ -56,6 +58,15 @@ public class AccountService : IAccountService
 
         _db.Accounts.Add(account);
         await _db.SaveChangesAsync();
+
+        await _auditService.LogAsync(
+            tenantId:      _tenantContext.TenantId.ToString(),
+            action:        "account.created",
+            entityType:    "Account",
+            entityId:      account.Id.ToString(),
+            userId:        account.UserId.ToString(),
+            correlationId: null,
+            payload:       new { account.AccountNumber, account.Currency });
 
         return _mapper.Map<AccountResponse>(account);
     }
@@ -94,6 +105,12 @@ public class AccountService : IAccountService
         account.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
 
+        await _auditService.LogAsync(
+            tenantId:   _tenantContext.TenantId.ToString(),
+            action:     "account.deactivated",
+            entityType: "Account",
+            entityId:   account.Id.ToString());
+
         return _mapper.Map<AccountResponse>(account);
     }
 
@@ -125,6 +142,12 @@ public class AccountService : IAccountService
         account.Status    = AccountStatus.Blocked;
         account.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
+
+        await _auditService.LogAsync(
+            tenantId:   _tenantContext.TenantId.ToString(),
+            action:     "account.blocked",
+            entityType: "Account",
+            entityId:   account.Id.ToString());
 
         return _mapper.Map<AccountResponse>(account);
     }

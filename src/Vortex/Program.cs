@@ -17,6 +17,9 @@ using Microsoft.OpenApi;
 using Vortex.Filters;
 using Vortex.Middlewares;
 using Vortex.Services;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
+using MongoDB.Bson.Serialization.Serializers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -55,8 +58,12 @@ var centralDataSource = new NpgsqlDataSourceBuilder(connectionString).Build();
 builder.Services.AddSingleton(centralDataSource);
 builder.Services.AddDbContext<VortexDbContext>(o => o.UseNpgsql(centralDataSource));
 
+
 // ── MongoDB ──────────────────────────────────────────────────────────────────
-var mongoClient = new MongoClient(builder.Configuration.GetConnectionString("Mongo")!);
+BsonSerializer.RegisterSerializer(new GuidSerializer(GuidRepresentation.Standard));
+
+var mongoClient = new MongoClient(
+    builder.Configuration.GetConnectionString("Mongo")!);
 builder.Services.AddSingleton<IMongoDatabase>(
     mongoClient.GetDatabase(builder.Configuration["Mongo:Database"]!));
 
@@ -145,6 +152,7 @@ app.UseMiddleware<IdempotencyMiddleware>();
 app.UseMiddleware<RateLimitingMiddleware>();
 
 app.MapControllers();
+
 
 using (var scope = app.Services.CreateScope())
 {
