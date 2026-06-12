@@ -10,6 +10,7 @@ public class User
     public string FirstName { get; set; } = default!;
     public string LastName { get; set; } = default!;
     public UserRole Role { get; set; }
+    public string DocumentNumber { get; set; } = default!;
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }

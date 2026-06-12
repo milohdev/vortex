@@ -23,6 +23,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasConversion(
                 v => v == UserRole.Administrador ? "admin" : "client",
                 v => v == "admin" ? UserRole.Administrador : UserRole.Cliente);
+        builder.Property(u => u.DocumentNumber).HasColumnName("document_number").IsRequired().HasMaxLength(20);
+        builder.HasIndex(u => u.DocumentNumber).IsUnique().HasDatabaseName("uq_users_document_number");
         builder.Property(u => u.IsActive).HasColumnName("is_active").HasDefaultValue(true);
         builder.Property(u => u.CreatedAt).HasColumnName("created_at");
         builder.Property(u => u.UpdatedAt).HasColumnName("updated_at");

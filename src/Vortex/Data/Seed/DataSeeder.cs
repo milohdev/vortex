@@ -100,19 +100,21 @@ public class DataSeeder
         await SeedTenantAsync(alfaConnStr,
         [
             new(
-                Email:     "admin@cooperativa-alfa.com",
-                Password:  "Admin1234!",
-                FirstName: "Admin",
-                LastName:  "Alfa",
-                Role:      UserRole.Administrador,
-                Accounts:  []
+                Email:          "admin@cooperativa-alfa.com",
+                Password:       "Admin1234!",
+                FirstName:      "Admin",
+                LastName:       "Alfa",
+                Role:           UserRole.Administrador,
+                DocumentNumber: "ADMIN001",
+                Accounts:       []
             ),
             new(
-                Email:     "cliente1@cooperativa-alfa.com",
-                Password:  "Cliente1234!",
-                FirstName: "Cliente1",
-                LastName:  "Alfa",
-                Role:      UserRole.Cliente,
+                Email:          "cliente1@cooperativa-alfa.com",
+                Password:       "Cliente1234!",
+                FirstName:      "Cliente1",
+                LastName:       "Alfa",
+                Role:           UserRole.Cliente,
+                DocumentNumber: "CLI001",
                 Accounts:
                 [
                     new("10001", Currency.COP, 1_000_000m),
@@ -120,11 +122,12 @@ public class DataSeeder
                 ]
             ),
             new(
-                Email:     "cliente2@cooperativa-alfa.com",
-                Password:  "Cliente1234!",
-                FirstName: "Cliente2",
-                LastName:  "Alfa",
-                Role:      UserRole.Cliente,
+                Email:          "cliente2@cooperativa-alfa.com",
+                Password:       "Cliente1234!",
+                FirstName:      "Cliente2",
+                LastName:       "Alfa",
+                Role:           UserRole.Cliente,
+                DocumentNumber: "CLI002",
                 Accounts:
                 [
                     new("10003", Currency.COP, 2_500_000m),
@@ -136,19 +139,21 @@ public class DataSeeder
         await SeedTenantAsync(betaConnStr,
         [
             new(
-                Email:     "admin@fintech-beta.com",
-                Password:  "Admin1234!",
-                FirstName: "Admin",
-                LastName:  "Beta",
-                Role:      UserRole.Administrador,
-                Accounts:  []
+                Email:          "admin@fintech-beta.com",
+                Password:       "Admin1234!",
+                FirstName:      "Admin",
+                LastName:       "Beta",
+                Role:           UserRole.Administrador,
+                DocumentNumber: "ADMIN002",
+                Accounts:       []
             ),
             new(
-                Email:     "cliente1@fintech-beta.com",
-                Password:  "Cliente1234!",
-                FirstName: "Cliente1",
-                LastName:  "Beta",
-                Role:      UserRole.Cliente,
+                Email:          "cliente1@fintech-beta.com",
+                Password:       "Cliente1234!",
+                FirstName:      "Cliente1",
+                LastName:       "Beta",
+                Role:           UserRole.Cliente,
+                DocumentNumber: "CLI003",
                 Accounts:
                 [
                     new("20001", Currency.USD, 1000m),
@@ -156,11 +161,12 @@ public class DataSeeder
                 ]
             ),
             new(
-                Email:     "cliente2@fintech-beta.com",
-                Password:  "Cliente1234!",
-                FirstName: "Cliente2",
-                LastName:  "Beta",
-                Role:      UserRole.Cliente,
+                Email:          "cliente2@fintech-beta.com",
+                Password:       "Cliente1234!",
+                FirstName:      "Cliente2",
+                LastName:       "Beta",
+                Role:           UserRole.Cliente,
+                DocumentNumber: "CLI004",
                 Accounts:
                 [
                     new("20003", Currency.USD, 250m),
@@ -187,12 +193,13 @@ public class DataSeeder
 
             var user = new User
             {
-                Id           = userId,
-                Email        = seedUser.Email,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(seedUser.Password),
-                FirstName    = seedUser.FirstName,
-                LastName     = seedUser.LastName,
-                Role         = seedUser.Role,
+                Id             = userId,
+                Email          = seedUser.Email,
+                PasswordHash   = BCrypt.Net.BCrypt.HashPassword(seedUser.Password),
+                FirstName      = seedUser.FirstName,
+                LastName       = seedUser.LastName,
+                Role           = seedUser.Role,
+                DocumentNumber = seedUser.DocumentNumber,
             };
 
             db.Users.Add(user);
@@ -227,6 +234,7 @@ public class DataSeeder
         string        FirstName,
         string        LastName,
         UserRole      Role,
+        string        DocumentNumber,
         SeedAccount[] Accounts);
 
     private sealed record SeedAccount(
