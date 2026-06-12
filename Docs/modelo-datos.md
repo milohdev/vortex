@@ -1,4 +1,4 @@
-# Modelo de Datos — BankOS
+# Modelo de Datos — vortex
 
 BankOS adopta una estrategia **database-per-tenant**: en lugar de compartir tablas con un discriminador `TenantId`, cada cliente opera en su propia base de datos PostgreSQL completamente aislada. La base central `bankos_central` actúa como directorio — guarda los metadatos y la `connection_string` de cada tenant, que el `TenantResolutionMiddleware` usa en runtime para construir el `TenantDbContext` correcto. Las entidades del dominio (`users`, `accounts`, `transactions`) no tienen columna `tenant_id`; el aislamiento lo garantiza la conexión, no los filtros de query.
 
