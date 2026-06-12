@@ -1,4 +1,4 @@
-# Pipeline de Middlewares — BankOS
+# Pipeline de Middlewares — Vortex
 
 El orden de los middlewares en `Program.cs` no es arbitrario. `ExceptionHandlingMiddleware` va **primero** porque funciona como un `try/catch` global: si se registrara después de otro middleware, cualquier excepción lanzada en los pasos previos escaparía sin respuesta estructurada. `CorrelationIdMiddleware` va segundo para que todos los logs del resto del pipeline ya lleven el `X-Correlation-ID`. `TenantResolutionMiddleware` debe ejecutarse después de JWT validation, ya que necesita el claim `tenant_id` del token decodificado; e `IdempotencyMiddleware` debe ir después de `TenantResolution` porque compone la clave Redis con `tenantId:userId:idempotencyKey`.
 
