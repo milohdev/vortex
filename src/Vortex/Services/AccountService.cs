@@ -25,9 +25,19 @@ public class AccountService : IAccountService
 
     public async Task<AccountResponse> CreateAccountAsync(CreateAccountRequest request)
     {
-        var userExists = await _db.Users.AnyAsync(u => u.Id == request.UserId && u.IsActive);
-        if (!userExists)
-            throw new NotFoundException("User", request.UserId);
+        User? user;
+        if (request.UserId.HasValue)
+        {
+            user = await _db.Users.FirstOrDefaultAsync(u => u.Id == request.UserId.Value && u.IsActive);
+            if (user is null)
+                throw new NotFoundException("User", request.UserId.Value);
+        }
+        else
+        {
+            user = await _db.Users.FirstOrDefaultAsync(u => u.DocumentNumber == request.DocumentNumber && u.IsActive);
+            if (user is null)
+                throw new NotFoundException("User", request.DocumentNumber!);
+        }
 
         var count         = await _db.Accounts.CountAsync();
         var accountNumber = $"ACC-{(count + 1):D10}";
@@ -35,9 +45,9 @@ public class AccountService : IAccountService
         var account = new Account
         {
             Id            = Guid.NewGuid(),
-            UserId        = request.UserId,
+            UserId        = user.Id,
             AccountNumber = accountNumber,
-            Currency      = request.Currency,   // Currency
+            Currency      = request.Currency,
             Balance       = 0m,
             Status        = AccountStatus.Active,
             CreatedAt     = DateTime.UtcNow,
