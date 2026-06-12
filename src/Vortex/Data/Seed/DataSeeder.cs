@@ -24,11 +24,16 @@ public class DataSeeder
         _logger           = logger;
     }
 
+    
+    
     public async Task SeedAsync()
     {
+        
         // Platform admin seed runs independently of tenant seed
         if (!await _centralDb.PlatformAdmins.AnyAsync())
         {
+
+
             _centralDb.PlatformAdmins.Add(new PlatformAdmin
             {
                 Id           = Guid.NewGuid(),
@@ -41,7 +46,11 @@ public class DataSeeder
             });
             await _centralDb.SaveChangesAsync();
             _logger.LogInformation("Seed: platform admin created.");
+
+
+            
         }
+      
 
         if (await _centralDb.Tenants.AnyAsync())
         {
@@ -169,8 +178,7 @@ public class DataSeeder
         ]);
 
         _logger.LogInformation("Seed: completed. Two tenants created with users and accounts.");
-    }
-
+    } 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private async Task SeedTenantAsync(string connectionString, SeedUser[] users)
