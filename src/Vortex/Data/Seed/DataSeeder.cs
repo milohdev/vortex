@@ -45,9 +45,7 @@ public class DataSeeder
                 CreatedAt    = DateTime.UtcNow
             });
             await _centralDb.SaveChangesAsync();
-            _logger.LogInformation("Seed: platform admin created.");
-
-
+            _logger.LogInformation("Seed: platform admin created."); 
             
         }
       
