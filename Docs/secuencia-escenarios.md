@@ -102,8 +102,7 @@ sequenceDiagram
     participant PGT as PG Tenant
     participant R   as Redis
 
-    rect rgb(220, 245, 220)
-        Note over F,R: INTENTO 1 — request original (conexión exitosa)
+        Note over F,R: ══════ INTENTO 1 — request original (conexión exitosa) ══════
 
         F->>CID: POST /api/v1/transactions/transfer<br/>Idempotency-Key: "550e8400-e29b"<br/>{ sourceAccountId, destAccountId, amount: 50000 }
         CID->>TRM: propaga con X-Correlation-ID
@@ -131,10 +130,8 @@ sequenceDiagram
 
         IMW->>R: SET "idempotency:uuid-tenant:uuid-user:550e8400-e29b"<br/>= "completed:200:{response body}" | TTL=24h
         IMW-->>F: 200 OK { transactionId, amount: 50000, commission: 2.50 }
-    end
 
-    rect rgb(255, 235, 210)
-        Note over F,R: INTENTO 2 — reintento con la MISMA key (simula pérdida de conexión)
+        Note over F,R: ══════ INTENTO 2 — reintento con la MISMA key ══════
 
         F->>TRM: POST /api/v1/transactions/transfer<br/>Idempotency-Key: "550e8400-e29b" ← MISMA KEY
         TRM->>IMW: continúa pipeline
@@ -147,7 +144,6 @@ sequenceDiagram
 
         Note over IMW: Inicia con "completed:" → ReplayCachedResponseAsync()
         IMW-->>F: 200 OK { misma respuesta cacheada }
-    end
 
     Note over PGT: PostgreSQL NO fue tocado en el intento 2.<br/>Saldo origen: 949997.50 COP (debitado UNA sola vez).<br/>Saldo destino: 50000.00 COP (acreditado UNA sola vez).
 ```
