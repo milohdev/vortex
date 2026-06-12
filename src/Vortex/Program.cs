@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Serialization;
 using FluentValidation;
+using Vortex.DTOs.Response;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -47,6 +48,17 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.MapInboundClaims = false;
+        options.Events = new JwtBearerEvents
+        {
+            OnForbidden = async ctx =>
+            {
+                ctx.Response.StatusCode  = StatusCodes.Status403Forbidden;
+                ctx.Response.ContentType = "application/json";
+                await ctx.Response.WriteAsJsonAsync(
+                    ApiResponse<object>.Fail("FORBIDDEN",
+                        "You do not have permission to access this resource."));
+            }
+        };
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuerSigningKey = true,
