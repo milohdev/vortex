@@ -1,31 +1,3 @@
-Lee este archivo antes de empezar:
-- init.sql
-
-Crea el archivo docs/modelo-datos.md con un diagrama ERD
-en Mermaid que muestre el modelo de datos completo.
-
-El diagrama debe incluir:
-
-Base de datos bankos_central:
-- Tabla tenants con todos sus campos
-
-Base de datos por tenant (bankos_tenant_*):
-- Tabla users con todos sus campos
-- Tabla accounts con todos sus campos
-- Tabla transactions con todos sus campos
-- Relaciones FK entre ellas
-
-Además agrega:
-- Una nota visual que indique que bankos_central es la BD central
-- Una nota que indique que las otras dos son BDs por tenant
-- Los tipos de datos de cada campo
-
-Usa: erDiagram
-
-Agrega antes del diagrama una explicación de 2-3 líneas
-sobre por qué hay múltiples bases de datos (database-per-tenant).# Diagramas de Secuencia — Escenarios de Demo BankOS
-
----
 
 ## Diagrama 1 — Login y emisión del JWT
 
