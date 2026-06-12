@@ -1,4 +1,4 @@
-# Arquitectura del Sistema vortex
+# Arquitectura para vortex
 
 vortex implementa una estrategia **database-per-tenant**: una base de datos central (`bankos_central`) almacena el registro de tenants y la cadena de conexión de cada uno. Cuando llega una petición autenticada, el `TenantResolutionMiddleware` lee el claim `tenant_id` del JWT, consulta la base central para obtener la connection string del tenant activo y la inyecta en `ITenantContext`. El `TenantDbContext` se construye en tiempo de request a partir de esa connection string, garantizando aislamiento total entre tenants sin filtros de consulta globales.
 
