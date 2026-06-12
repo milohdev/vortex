@@ -12,5 +12,6 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequest>
         RuleFor(x => x.FirstName).NotEmpty();
         RuleFor(x => x.LastName).NotEmpty();
         RuleFor(x => x.Role).IsInEnum();
+        RuleFor(x => x.DocumentNumber).NotEmpty().WithMessage("DocumentNumber is required.");
     }
 }

@@ -24,5 +24,6 @@ public class PlatformCreateTenantRequestValidator : AbstractValidator<CreateTena
         RuleFor(x => x.AdminPassword).NotEmpty().MinimumLength(6);
         RuleFor(x => x.AdminFirstName).NotEmpty();
         RuleFor(x => x.AdminLastName).NotEmpty();
+        RuleFor(x => x.AdminDocumentNumber).NotEmpty().WithMessage("AdminDocumentNumber is required.");
     }
 }

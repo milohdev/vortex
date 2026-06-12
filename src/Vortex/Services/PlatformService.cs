@@ -131,14 +131,15 @@ public class PlatformService : IPlatformService
 
         var adminUser = new User
         {
-            Id           = Guid.NewGuid(),
-            Email        = request.AdminEmail,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.AdminPassword),
-            FirstName    = request.AdminFirstName,
-            LastName     = request.AdminLastName,
-            Role         = UserRole.Administrador,
-            IsActive     = true,
-            CreatedAt    = DateTime.UtcNow
+            Id             = Guid.NewGuid(),
+            Email          = request.AdminEmail,
+            PasswordHash   = BCrypt.Net.BCrypt.HashPassword(request.AdminPassword),
+            FirstName      = request.AdminFirstName,
+            LastName       = request.AdminLastName,
+            DocumentNumber = request.AdminDocumentNumber,
+            Role           = UserRole.Administrador,
+            IsActive       = true,
+            CreatedAt      = DateTime.UtcNow
         };
         tenantDb.Users.Add(adminUser);
         await tenantDb.SaveChangesAsync();
@@ -165,10 +166,11 @@ public class PlatformService : IPlatformService
             },
             Admin = new AdminInfo
             {
-                Id        = adminUser.Id,
-                Email     = adminUser.Email,
-                FirstName = adminUser.FirstName,
-                LastName  = adminUser.LastName
+                Id             = adminUser.Id,
+                Email          = adminUser.Email,
+                FirstName      = adminUser.FirstName,
+                LastName       = adminUser.LastName,
+                DocumentNumber = adminUser.DocumentNumber
             },
             Message = "Tenant created successfully with dedicated database."
         };
@@ -218,15 +220,16 @@ public class PlatformService : IPlatformService
 
     private const string TenantDdl = @"
         CREATE TABLE users (
-            id             UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-            email          VARCHAR(150) NOT NULL,
-            password_hash  VARCHAR(255) NOT NULL,
-            first_name     VARCHAR(100) NOT NULL,
-            last_name      VARCHAR(100) NOT NULL,
-            role           VARCHAR(50)  NOT NULL DEFAULT 'client',
-            is_active      BOOLEAN      NOT NULL DEFAULT true,
-            created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-            updated_at     TIMESTAMPTZ  NULL,
+            id              UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+            email           VARCHAR(150) NOT NULL,
+            password_hash   VARCHAR(255) NOT NULL,
+            first_name      VARCHAR(100) NOT NULL,
+            last_name       VARCHAR(100) NOT NULL,
+            document_number VARCHAR(50)  NOT NULL DEFAULT '',
+            role            VARCHAR(50)  NOT NULL DEFAULT 'client',
+            is_active       BOOLEAN      NOT NULL DEFAULT true,
+            created_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+            updated_at      TIMESTAMPTZ  NULL,
             CONSTRAINT uq_users_email UNIQUE (email)
         );
 

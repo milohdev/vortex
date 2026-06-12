@@ -89,14 +89,15 @@ public class AuthService : IAuthService
 
         var user = new User
         {
-            Id = Guid.NewGuid(),
-            Email = request.Email,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
-            FirstName = request.FirstName,
-            LastName = request.LastName,
-            Role = request.Role,
-            IsActive = true,
-            CreatedAt = DateTime.UtcNow
+            Id             = Guid.NewGuid(),
+            Email          = request.Email,
+            PasswordHash   = BCrypt.Net.BCrypt.HashPassword(request.Password),
+            FirstName      = request.FirstName,
+            LastName       = request.LastName,
+            Role           = request.Role,
+            DocumentNumber = request.DocumentNumber,
+            IsActive       = true,
+            CreatedAt      = DateTime.UtcNow
         };
 
         tenantDb.Users.Add(user);
@@ -111,13 +112,14 @@ public class AuthService : IAuthService
 
         return new RegisterResponse
         {
-            Id = user.Id,
-            Email = user.Email,
-            FirstName = user.FirstName,
-            LastName = user.LastName,
-            Role = user.Role.ToString(),
-            IsActive = user.IsActive,
-            CreatedAt = user.CreatedAt
+            Id             = user.Id,
+            Email          = user.Email,
+            FirstName      = user.FirstName,
+            LastName       = user.LastName,
+            Role           = user.Role.ToString(),
+            DocumentNumber = user.DocumentNumber,
+            IsActive       = user.IsActive,
+            CreatedAt      = user.CreatedAt
         };
     }
 
