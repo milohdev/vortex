@@ -49,7 +49,8 @@ jobs:
           fi
           # 3. Levantar servicios
           echo ">>> Building and starting containers..."
-          docker-compose down || true
+          docker-compose down --remove-orphans || true
+          docker rm -f vortex-mongo vortex-redis vortex-postgres vortex-api 2>/dev/null || true
           docker-compose up -d --build
           # 4. Verificar que la API responde
           echo ">>> Esperando que la API arranque..."
