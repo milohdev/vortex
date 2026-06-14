@@ -20,19 +20,22 @@ public class AuthService : IAuthService
     private readonly ITenantContext        _tenantContext;
     private readonly IConfiguration        _config;
     private readonly IEmailService         _email;
+    private readonly IDiscordNotificationService _discord;
 
     public AuthService(
         VortexDbContext centralDb,
         TenantDataSourceCache dataSourceCache,
         ITenantContext tenantContext,
         IConfiguration config,
-        IEmailService email)
+        IEmailService email,
+        IDiscordNotificationService discord)
     {
         _centralDb       = centralDb;
         _dataSourceCache = dataSourceCache;
         _tenantContext   = tenantContext;
         _config          = config;
         _email           = email;
+        _discord         = discord;
     }
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request)
@@ -109,6 +112,17 @@ public class AuthService : IAuthService
             user.Email,
             $"¡Bienvenido a {tenant?.Name ?? _tenantContext.TenantSlug}!",
             EmailTemplates.Welcome(user.FirstName, tenant?.Name ?? _tenantContext.TenantSlug, user.Email, request.Password, user.Role.ToString()));
+
+        _ = _discord.SendAsync(
+            "👤 Nuevo Usuario Registrado",
+            $"{user.FirstName} {user.LastName} se registró.",
+            0x8B5CF6, // morado
+            new Dictionary<string, string>
+            {
+                { "Email",  user.Email },
+                { "Rol",    user.Role.ToString() },
+                { "Tenant", tenant?.Name ?? _tenantContext.TenantSlug }
+            });
 
         return new RegisterResponse
         {

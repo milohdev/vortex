@@ -127,6 +127,7 @@ builder.Services.AddScoped<IAuditLogQueryService,  AuditLogQueryService>();
 builder.Services.AddScoped<RedisIdempotencyService>();
 builder.Services.AddHttpClient<WebhookService>();
 builder.Services.AddHttpClient<IEmailService, EmailService>();
+builder.Services.AddHttpClient<IDiscordNotificationService, DiscordNotificationService>();
 
 // ── Validators & AutoMapper ───────────────────────────────────────────────────
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();

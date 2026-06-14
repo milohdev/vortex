@@ -18,6 +18,7 @@ public class TransactionService : ITransactionService
     private readonly WebhookService  _webhook;
     private readonly IMapper         _mapper;
     private readonly IEmailService   _email;
+    private readonly IDiscordNotificationService _discord;
 
     public TransactionService(
         TenantDbContext db,
@@ -25,7 +26,8 @@ public class TransactionService : ITransactionService
         VortexDbContext centralDb,
         WebhookService  webhook,
         IMapper         mapper,
-        IEmailService   email)
+        IEmailService   email,
+        IDiscordNotificationService discord)
     {
         _db            = db;
         _tenantContext = tenantContext;
@@ -33,6 +35,7 @@ public class TransactionService : ITransactionService
         _webhook       = webhook;
         _mapper        = mapper;
         _email         = email;
+        _discord       = discord;
     }
 
     public async Task<TransactionResponse> DepositAsync(
@@ -78,6 +81,17 @@ public class TransactionService : ITransactionService
                 owner.Email,
                 "Depósito recibido",
                 EmailTemplates.Deposit(owner.FirstName, request.Amount, account.Currency.ToString(), account.Balance));
+
+        _ = _discord.SendAsync(
+            "💰 Depósito Realizado",
+            "Se acreditó un depósito en el tenant.",
+            0x16A34A, // verde
+            new Dictionary<string, string>
+            {
+                { "Monto",       $"{request.Amount:N2} {account.Currency}" },
+                { "Cuenta",      account.AccountNumber },
+                { "Nuevo Saldo", $"{account.Balance:N2} {account.Currency}" }
+            });
 
         return _mapper.Map<TransactionResponse>(transaction);
     }
@@ -128,6 +142,17 @@ public class TransactionService : ITransactionService
                 owner.Email,
                 "Retiro realizado",
                 EmailTemplates.Withdrawal(owner.FirstName, request.Amount, account.Currency.ToString(), account.Balance));
+
+        _ = _discord.SendAsync(
+            "🏧 Retiro Realizado",
+            "Se procesó un retiro.",
+            0xDC2626, // rojo
+            new Dictionary<string, string>
+            {
+                { "Monto",       $"{request.Amount:N2} {account.Currency}" },
+                { "Cuenta",      account.AccountNumber },
+                { "Nuevo Saldo", $"{account.Balance:N2} {account.Currency}" }
+            });
 
         return _mapper.Map<TransactionResponse>(transaction);
     }
@@ -245,6 +270,20 @@ public class TransactionService : ITransactionService
                     timestamp     = DateTime.UtcNow
                 });
             }
+
+            _ = _discord.SendAsync(
+                "🔄 Transferencia Completada",
+                "Transferencia procesada exitosamente.",
+                0x4078FF, // azul
+                new Dictionary<string, string>
+                {
+                    { "Monto",           $"{request.Amount:N2} {source.Currency}" },
+                    { "Comisión",        $"{commission:N2} {source.Currency}" },
+                    { "Origen",          source.AccountNumber },
+                    { "Destino",         destination.AccountNumber },
+                    { "Tasa Cambio",     rate != 1m ? $"{rate:N4}" : "N/A" },
+                    { "Monto Convertido", convertedAmount != request.Amount ? $"{convertedAmount:N2} {destination.Currency}" : "N/A" }
+                });
 
             return _mapper.Map<TransactionResponse>(transaction);
         }

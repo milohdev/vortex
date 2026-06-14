@@ -20,17 +20,20 @@ public class PlatformService : IPlatformService
     private readonly IConfiguration        _config;
     private readonly TenantDataSourceCache _dataSourceCache;
     private readonly IEmailService         _emailService;
+    private readonly IDiscordNotificationService _discord;
 
     public PlatformService(
         VortexDbContext       centralDb,
         IConfiguration        config,
         TenantDataSourceCache dataSourceCache,
-        IEmailService         emailService)
+        IEmailService         emailService,
+        IDiscordNotificationService discord)
     {
         _centralDb       = centralDb;
         _config          = config;
         _dataSourceCache = dataSourceCache;
         _emailService    = emailService;
+        _discord         = discord;
     }
 
     public async Task<PlatformLoginResponse> LoginAsync(PlatformLoginRequest request)
@@ -153,6 +156,18 @@ public class PlatformService : IPlatformService
                 request.AdminEmail,
                 request.AdminPassword,
                 "Administrador"));
+
+        _ = _discord.SendAsync(
+            "🏦 Nuevo Tenant Creado",
+            $"Se creó el tenant '{request.Name}' con su base de datos dedicada.",
+            0xF59E0B, // amarillo
+            new Dictionary<string, string>
+            {
+                { "Nombre", request.Name },
+                { "Slug",   request.Slug },
+                { "Moneda", request.MainCurrency },
+                { "Admin",  request.AdminEmail }
+            });
 
         return new CreateTenantResponse
         {
