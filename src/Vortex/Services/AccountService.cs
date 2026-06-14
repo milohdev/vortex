@@ -121,6 +121,24 @@ public class AccountService : IAccountService
         return _mapper.Map<AccountResponse>(account);
     }
 
+    public async Task<AccountLookupResponse> GetAccountByNumberAsync(string accountNumber)
+    {
+        var account = await _db.Accounts
+            .AsNoTracking()
+            .Include(a => a.User)
+            .FirstOrDefaultAsync(a => a.AccountNumber == accountNumber)
+            ?? throw new NotFoundException("Account", accountNumber);
+
+        return new AccountLookupResponse
+        {
+            Id            = account.Id,
+            AccountNumber = account.AccountNumber,
+            Currency      = account.Currency.ToString(),
+            HolderName    = $"{account.User.FirstName} {account.User.LastName}",
+            Status        = account.Status.ToString(),
+        };
+    }
+
     public async Task<AccountResponse> BlockAccountAsync(Guid accountId)
     {
         var account = await _db.Accounts.FindAsync(accountId)

@@ -11,4 +11,5 @@ public interface IAccountService
     Task<AccountResponse>              DeactivateAccountAsync(Guid accountId);
     Task<AccountResponse>              ActivateAccountAsync(Guid accountId);
     Task<AccountResponse>              BlockAccountAsync(Guid accountId);
+    Task<AccountLookupResponse>        GetAccountByNumberAsync(string accountNumber);
 }

@@ -63,6 +63,14 @@ public class AccountsController : ControllerBase
         return Ok(ApiResponse<AccountResponse>.Ok(result));
     }
 
+    // Any authenticated user — resolves account number to public info for QR transfer
+    [HttpGet("lookup/{accountNumber}")]
+    public async Task<IActionResult> LookupByNumber(string accountNumber)
+    {
+        var result = await _service.GetAccountByNumberAsync(accountNumber);
+        return Ok(ApiResponse<AccountLookupResponse>.Ok(result));
+    }
+
     // Admin only — blocks the account permanently (irreversible)
     [HttpDelete("{id:guid}")]
     [Authorize(Roles = "Administrador")]
