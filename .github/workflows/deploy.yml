@@ -45,7 +45,7 @@ jobs:
             echo "ASPNETCORE_ENVIRONMENT=Development" >> .env
             echo "JWT_SECRET=VortexHackathon2026SuperSecretKeyQueDebeSerLargaMinimo32Chars" >> .env
             echo "Resend__ApiKey=${{ secrets.RESEND_API_KEY }}" >> .env
-            sed -i '/Resend__ApiKey/a\      Discord__WebhookUrl: ${Discord__WebhookUrl}' ~/app/vortex-backend/compose.yaml
+            echo "Discord__WebhookUrl=https://discord.com/api/webhooks/1515791528730296411/BRK-4eeAqen0pVl5a07DBmeHVsi4t-VqtG9IZNK2lDU_AXxnaUIHuYZTzBT6-HbWgYyO" >> .env
           fi
           # 3. Levantar servicios
           echo ">>> Building and starting containers..."

@@ -78,6 +78,8 @@ public class DataSeeder
                 new() { From = "COP", To = "USD", Rate = 0.000238m },
                 new() { From = "EUR", To = "COP", Rate = 4500m     },
                 new() { From = "COP", To = "EUR", Rate = 0.000222m },
+                new() { From = "USD", To = "EUR", Rate = 0.93m     },
+                new() { From = "EUR", To = "USD", Rate = 1.08m     },
             ],
         };
 
@@ -95,8 +97,10 @@ public class DataSeeder
             [
                 new() { From = "USD", To = "COP", Rate = 4200m     },
                 new() { From = "COP", To = "USD", Rate = 0.000238m },
+                new() { From = "EUR", To = "COP", Rate = 4500m     },
+                new() { From = "COP", To = "EUR", Rate = 0.000222m },
+                new() { From = "USD", To = "EUR", Rate = 0.93m     },
                 new() { From = "EUR", To = "USD", Rate = 1.08m     },
-                new() { From = "USD", To = "EUR", Rate = 0.925m    },
             ],
         };
 
