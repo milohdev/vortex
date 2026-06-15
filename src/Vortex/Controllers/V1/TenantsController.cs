@@ -15,6 +15,15 @@ public class TenantsController : ControllerBase
 
     public TenantsController(ITenantService service) => _service = service;
 
+    // Cualquier usuario autenticado — config operativa pública del tenant
+    // (comisión, tasas de cambio, límites) para mostrar antes de transferir.
+    [HttpGet("config/public")]
+    public async Task<IActionResult> GetPublicConfig()
+    {
+        var result = await _service.GetPublicConfigAsync();
+        return Ok(ApiResponse<PublicTenantConfigResponse>.Ok(result));
+    }
+
     [HttpPut("{id:guid}")]
     [Authorize(Roles = "Administrador")]
     public async Task<IActionResult> UpdateConfig(Guid id, [FromBody] UpdateTenantConfigRequest request)

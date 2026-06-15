@@ -60,6 +60,25 @@ public class TenantService : ITenantService
         return _mapper.Map<TenantConfigResponse>(tenant);
     }
 
+    public async Task<PublicTenantConfigResponse> GetPublicConfigAsync()
+    {
+        var tenant = await _centralDb.Tenants
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == _tenantContext.TenantId)
+            ?? throw new NotFoundException("Tenant", _tenantContext.TenantId);
+
+        return new PublicTenantConfigResponse
+        {
+            CommissionType      = tenant.CommissionType.ToString(),
+            CommissionValue     = tenant.CommissionValue,
+            MaxTransactionLimit = tenant.MaxTransactionLimit,
+            MainCurrency        = tenant.MainCurrency.ToString(),
+            ExchangeRates       = tenant.ExchangeRates
+                .Select(r => new PublicExchangeRate { From = r.From, To = r.To, Rate = r.Rate })
+                .ToList(),
+        };
+    }
+
     public Task<Tenant>            CreateTenantAsync(CreateTenantRequest request)               => throw new NotImplementedException();
     public Task<TenantConfigResponse> GetConfigAsync()                                           => throw new NotImplementedException();
     public Task UpdateExchangeRatesAsync(IEnumerable<ExchangeRateRequest> rates)                => throw new NotImplementedException();
