@@ -38,14 +38,22 @@ public class GeminiRiskAnalyzer
             var content = new StringContent(json, Encoding.UTF8, "application/json");
             var url     = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={_apiKey}";
 
+            _logger.LogWarning("[Gemini] Enviando request para transacción {Id}", evt.TransactionId);
+
             using var http     = _httpFactory.CreateClient();
             var       response = await http.PostAsync(url, content);
 
-            if (!response.IsSuccessStatusCode)
-                return new RiskScore(0.0, "bajo", "Sin respuesta de Gemini");
+            _logger.LogWarning("[Gemini] HTTP Status: {Status}", response.StatusCode);
 
             var body = await response.Content.ReadAsStringAsync();
-            _logger.LogInformation("[Sentinel] Gemini raw response: {Response}", body);
+            _logger.LogWarning("[Gemini] Raw body: {Body}", body);
+
+            if (!response.IsSuccessStatusCode)
+                return new RiskScore(0.0, "bajo", "Error HTTP Gemini");
+
+            if (string.IsNullOrWhiteSpace(body))
+                return new RiskScore(0.0, "bajo", "Body vacío de Gemini");
+
             return ParseGeminiResponse(body);
         }
         catch (Exception ex)
