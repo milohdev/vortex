@@ -8,24 +8,24 @@ namespace Vortex.Analytics;
 
 public class SentinelBackgroundService : BackgroundService
 {
-    private readonly GeminiRiskAnalyzer               _gemini;
-    private readonly IMongoDatabase                   _mongo;
-    private readonly IDiscordNotificationService      _discord;
+    private readonly RiskAnalyzer                      _analyzer;
+    private readonly IMongoDatabase                    _mongo;
+    private readonly IDiscordNotificationService       _discord;
     private readonly ILogger<SentinelBackgroundService> _logger;
-    private readonly IConfiguration                   _config;
+    private readonly IConfiguration                    _config;
 
     public SentinelBackgroundService(
-        GeminiRiskAnalyzer                 gemini,
-        IMongoDatabase                     mongo,
-        IDiscordNotificationService        discord,
-        ILogger<SentinelBackgroundService> logger,
-        IConfiguration                     config)
+        RiskAnalyzer                        analyzer,
+        IMongoDatabase                      mongo,
+        IDiscordNotificationService         discord,
+        ILogger<SentinelBackgroundService>  logger,
+        IConfiguration                      config)
     {
-        _gemini  = gemini;
-        _mongo   = mongo;
-        _discord = discord;
-        _logger  = logger;
-        _config  = config;
+        _analyzer = analyzer;
+        _mongo    = mongo;
+        _discord  = discord;
+        _logger   = logger;
+        _config   = config;
     }
 
     protected override async Task ExecuteAsync(CancellationToken ct)
@@ -42,41 +42,46 @@ public class SentinelBackgroundService : BackgroundService
 
     private async Task ProcessAsync(TransactionEvent evt, CancellationToken ct)
     {
-        // 1. Analizar con Gemini
-        var risk = await _gemini.AnalyzeAsync(evt);
+        // 1. Score heurístico (síncrono, instantáneo)
+        var risk = await _analyzer.AnalyzeAsync(evt);
 
-        // 2. Guardar en MongoDB colección "sentinel_alerts"
+        // 2. Explicación IA con Groq sólo si el score supera el umbral
+        string aiExplanation = "Transacción dentro de parámetros normales.";
+        if (risk.Score > 0.40)
+            aiExplanation = await _analyzer.GetAiExplanationAsync(evt, risk);
+
+        // 3. Guardar en MongoDB con ambos análisis
         var doc = new BsonDocument
         {
-            ["transaction_id"] = evt.TransactionId.ToString(),
-            ["tenant_slug"]    = evt.TenantSlug,
-            ["account_number"] = evt.AccountNumber,
-            ["amount"]         = (double)evt.Amount,
-            ["currency"]       = evt.Currency,
-            ["score"]          = risk.Score,
-            ["nivel"]          = risk.Nivel,
-            ["motivo"]         = risk.Motivo,
-            ["hora"]           = evt.HourOfDay,
-            ["created_at"]     = evt.CreatedAt
+            ["transaction_id"]    = evt.TransactionId.ToString(),
+            ["tenant_slug"]       = evt.TenantSlug,
+            ["account_number"]    = evt.AccountNumber,
+            ["amount"]            = (double)evt.Amount,
+            ["currency"]          = evt.Currency,
+            ["heuristic_score"]   = risk.Score,
+            ["nivel"]             = risk.Nivel,
+            ["heuristic_motivo"]  = risk.Motivo,
+            ["ai_explanation"]    = aiExplanation,
+            ["hora"]              = evt.HourOfDay,
+            ["created_at"]        = evt.CreatedAt
         };
         await _mongo.GetCollection<BsonDocument>("sentinel_alerts")
             .InsertOneAsync(doc, cancellationToken: ct);
 
-        // 3. Si score > 0.75 → editar embed de Discord con alerta roja
-        if (risk.Score > 0.75 && !string.IsNullOrEmpty(evt.WebhookMessageId))
-            await EditDiscordEmbedAsync(evt, risk);
+        // 4. Si score > 0.60 → editar embed de Discord con ambos análisis
+        if (risk.Score > 0.60 && !string.IsNullOrEmpty(evt.WebhookMessageId))
+            await EditDiscordEmbedAsync(evt, risk, aiExplanation);
 
         _logger.LogInformation(
-            "[Sentinel] {Id} → score={Score} nivel={Nivel} motivo={Motivo}",
-            evt.TransactionId, risk.Score, risk.Nivel, risk.Motivo);
+            "[Sentinel] {Id} → score={Score} nivel={Nivel} ai={Ai}",
+            evt.TransactionId, risk.Score, risk.Nivel, aiExplanation);
     }
 
-    private async Task EditDiscordEmbedAsync(TransactionEvent evt, RiskScore risk)
+    private async Task EditDiscordEmbedAsync(TransactionEvent evt, RiskScore risk, string aiExplanation)
     {
         var webhookUrl = _config["Discord:WebhookUrl"] ?? "";
         if (string.IsNullOrEmpty(webhookUrl)) return;
 
-        // Parse id and token from https://discord.com/api/webhooks/{id}/{token}
         var parts = webhookUrl.Replace("https://discord.com/api/webhooks/", "").Split('/');
         if (parts.Length < 2) return;
 
@@ -89,16 +94,18 @@ public class SentinelBackgroundService : BackgroundService
             {
                 new
                 {
-                    title       = "🚨 ALERTA DE SEGURIDAD DETECTADA POR IA",
-                    description = $"Score de riesgo: **{risk.Score:P0}**\nMotivo: {risk.Motivo}",
+                    title       = "🚨 ALERTA DE SEGURIDAD DETECTADA",
+                    description = $"**Score de Riesgo: {risk.Score:P0}**",
                     color       = 0xFF0000,
-                    fields      = new[]
+                    fields      = new object[]
                     {
-                        new { name = "Cuenta", value = evt.AccountNumber,              inline = true },
-                        new { name = "Monto",  value = $"{evt.Amount:N2} {evt.Currency}", inline = true },
-                        new { name = "Nivel",  value = risk.Nivel.ToUpper(),           inline = true }
+                        new { name = "📊 Análisis Heurístico",    value = risk.Motivo,    inline = false },
+                        new { name = "🤖 Análisis IA (Llama 3.1)", value = aiExplanation, inline = false },
+                        new { name = "Cuenta", value = evt.AccountNumber,                inline = true  },
+                        new { name = "Monto",  value = $"{evt.Amount:N2} {evt.Currency}", inline = true  },
+                        new { name = "Nivel",  value = risk.Nivel.ToUpper(),             inline = true  }
                     },
-                    footer = new { text = "⚡ Vortex Sentinel AI" }
+                    footer = new { text = "⚡ Vortex Sentinel AI — Heurística + Llama 3.1" }
                 }
             }
         };

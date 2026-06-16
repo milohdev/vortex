@@ -157,6 +157,32 @@ public class PlatformService : IPlatformService
                 request.AdminPassword,
                 "Administrador"));
 
+        // Cajero por defecto del tenant
+        var cajero = new User
+        {
+            Id             = Guid.NewGuid(),
+            Email          = $"cajero@{request.Slug}.com",
+            PasswordHash   = BCrypt.Net.BCrypt.HashPassword("Cajero1234!"),
+            FirstName      = "Cajero",
+            LastName       = request.Name,
+            Role           = UserRole.Cajero,
+            DocumentNumber = "CAJ001",
+            IsActive       = true,
+            CreatedAt      = DateTime.UtcNow
+        };
+        tenantDb.Users.Add(cajero);
+        await tenantDb.SaveChangesAsync();
+
+        _ = _emailService.SendAsync(
+            cajero.Email,
+            $"Bienvenido a {request.Name}",
+            EmailTemplates.Welcome(
+                cajero.FirstName,
+                request.Name,
+                cajero.Email,
+                "Cajero1234!",
+                "Cajero"));
+
         _ = _discord.SendAsync(
             "🏦 Nuevo Tenant Creado",
             $"Se creó el tenant '{request.Name}' con su base de datos dedicada.",
