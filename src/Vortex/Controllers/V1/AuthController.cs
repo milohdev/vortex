@@ -33,4 +33,13 @@ public class AuthController : ControllerBase
         return Ok(ApiResponse<RegisterResponse>.Ok(result));
     }
 
+    [HttpPost("change-password")]
+    [Authorize]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
+    {
+        var userId = Guid.Parse(User.FindFirst("user_id")!.Value);
+        await _authService.ChangePasswordAsync(userId, request);
+        return Ok(ApiResponse<string>.Ok("ok"));
+    }
+
 }

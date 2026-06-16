@@ -137,6 +137,26 @@ public class AuthService : IAuthService
         };
     }
 
+    public async Task ChangePasswordAsync(Guid userId, ChangePasswordRequest request)
+    {
+        var dataSource = _dataSourceCache.GetOrCreate(_tenantContext.ConnectionString);
+        var opts = new DbContextOptionsBuilder<TenantDbContext>().UseNpgsql(dataSource).Options;
+        await using var tenantDb = new TenantDbContext(opts);
+
+        var user = await tenantDb.Users.FindAsync(userId)
+            ?? throw new DomainException("Usuario no encontrado.");
+
+        if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash))
+            throw new DomainException("La contraseña actual es incorrecta.");
+
+        if (request.NewPassword.Length < 6)
+            throw new DomainException("La nueva contraseña debe tener al menos 6 caracteres.");
+
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+        user.UpdatedAt    = DateTime.UtcNow;
+        await tenantDb.SaveChangesAsync();
+    }
+
     private (string token, DateTime expiresAt) GenerateToken(Guid tenantId, string tenantSlug, User user)
     {
         var secret = _config["Jwt:Secret"]!;
