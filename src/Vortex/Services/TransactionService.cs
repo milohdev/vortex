@@ -1,5 +1,6 @@
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using Vortex.Analytics;
 using Vortex.Data;
 using Vortex.DTOs.Request;
 using Vortex.DTOs.Response;
@@ -79,22 +80,50 @@ public class TransactionService : ITransactionService
         await _db.SaveChangesAsync();
 
         var owner = await _db.Users.FindAsync(account.UserId);
+
+        // Sentinel: user transaction history (last 24h)
+        var since24h    = DateTime.UtcNow.AddHours(-24);
+        var recentTxs   = await _db.Transactions
+            .Where(t => t.DestAccountId == account.Id || t.SourceAccountId == account.Id)
+            .Where(t => t.CreatedAt >= since24h)
+            .ToListAsync();
+        var avgAmount  = recentTxs.Any() ? recentTxs.Average(t => (double)t.OriginalAmount) : (double)request.Amount;
+        var currencies = string.Join(",", recentTxs.Select(t => t.OriginalCurrency.ToString()));
+
         if (owner is not null)
             _ = _email.SendAsync(
                 owner.Email,
                 "Depósito recibido",
                 EmailTemplates.Deposit(owner.FirstName, request.Amount, account.Currency.ToString(), account.Balance));
 
-        _ = _discord.SendAsync(
+        var discordMsgId = await _discord.SendAsync(
             "💰 Depósito Realizado",
             "Se acreditó un depósito en el tenant.",
-            0x16A34A, // verde
+            0x16A34A,
             new Dictionary<string, string>
             {
                 { "Monto",       $"{request.Amount:N2} {account.Currency}" },
                 { "Cuenta",      account.AccountNumber },
                 { "Nuevo Saldo", $"{account.Balance:N2} {account.Currency}" }
             });
+
+        _ = SentinelChannel.Writer.TryWrite(new TransactionEvent(
+            TransactionId:     transaction.Id,
+            TenantId:          _tenantContext.TenantId,
+            TenantSlug:        _tenantContext.TenantSlug,
+            AccountId:         account.Id,
+            AccountNumber:     account.AccountNumber,
+            TransactionType:   "deposit",
+            Amount:            request.Amount,
+            Currency:          account.Currency.ToString(),
+            TenantMainCurrency: tenant.MainCurrency.ToString(),
+            UserAvgAmount24h:  (decimal)avgAmount,
+            UserTxCount24h:    recentTxs.Count,
+            UserCurrencies24h: currencies,
+            HourOfDay:         DateTime.UtcNow.Hour,
+            WebhookMessageId:  discordMsgId ?? "",
+            WebhookChannelId:  "",
+            CreatedAt:         DateTime.UtcNow));
 
         return _mapper.Map<TransactionResponse>(transaction);
     }
@@ -140,22 +169,50 @@ public class TransactionService : ITransactionService
         await _db.SaveChangesAsync();
 
         var owner = await _db.Users.FindAsync(account.UserId);
+
+        // Sentinel: user transaction history (last 24h)
+        var since24h    = DateTime.UtcNow.AddHours(-24);
+        var recentTxs   = await _db.Transactions
+            .Where(t => t.DestAccountId == account.Id || t.SourceAccountId == account.Id)
+            .Where(t => t.CreatedAt >= since24h)
+            .ToListAsync();
+        var avgAmount  = recentTxs.Any() ? recentTxs.Average(t => (double)t.OriginalAmount) : (double)request.Amount;
+        var currencies = string.Join(",", recentTxs.Select(t => t.OriginalCurrency.ToString()));
+
         if (owner is not null)
             _ = _email.SendAsync(
                 owner.Email,
                 "Retiro realizado",
                 EmailTemplates.Withdrawal(owner.FirstName, request.Amount, account.Currency.ToString(), account.Balance));
 
-        _ = _discord.SendAsync(
+        var discordMsgId = await _discord.SendAsync(
             "🏧 Retiro Realizado",
             "Se procesó un retiro.",
-            0xDC2626, // rojo
+            0xDC2626,
             new Dictionary<string, string>
             {
                 { "Monto",       $"{request.Amount:N2} {account.Currency}" },
                 { "Cuenta",      account.AccountNumber },
                 { "Nuevo Saldo", $"{account.Balance:N2} {account.Currency}" }
             });
+
+        _ = SentinelChannel.Writer.TryWrite(new TransactionEvent(
+            TransactionId:     transaction.Id,
+            TenantId:          _tenantContext.TenantId,
+            TenantSlug:        _tenantContext.TenantSlug,
+            AccountId:         account.Id,
+            AccountNumber:     account.AccountNumber,
+            TransactionType:   "withdrawal",
+            Amount:            request.Amount,
+            Currency:          account.Currency.ToString(),
+            TenantMainCurrency: tenant.MainCurrency.ToString(),
+            UserAvgAmount24h:  (decimal)avgAmount,
+            UserTxCount24h:    recentTxs.Count,
+            UserCurrencies24h: currencies,
+            HourOfDay:         DateTime.UtcNow.Hour,
+            WebhookMessageId:  discordMsgId ?? "",
+            WebhookChannelId:  "",
+            CreatedAt:         DateTime.UtcNow));
 
         return _mapper.Map<TransactionResponse>(transaction);
     }
@@ -274,19 +331,46 @@ public class TransactionService : ITransactionService
                 });
             }
 
-            _ = _discord.SendAsync(
+            // Sentinel: user transaction history (last 24h) for source account
+            var since24h  = DateTime.UtcNow.AddHours(-24);
+            var recentTxs = await _db.Transactions
+                .Where(t => t.SourceAccountId == source.Id || t.DestAccountId == source.Id)
+                .Where(t => t.CreatedAt >= since24h)
+                .ToListAsync();
+            var avgAmount  = recentTxs.Any() ? recentTxs.Average(t => (double)t.OriginalAmount) : (double)request.Amount;
+            var currencies = string.Join(",", recentTxs.Select(t => t.OriginalCurrency.ToString()));
+
+            var discordMsgId = await _discord.SendAsync(
                 "🔄 Transferencia Completada",
                 "Transferencia procesada exitosamente.",
-                0x4078FF, // azul
+                0x4078FF,
                 new Dictionary<string, string>
                 {
-                    { "Monto",           $"{request.Amount:N2} {source.Currency}" },
-                    { "Comisión",        $"{commission:N2} {source.Currency}" },
-                    { "Origen",          source.AccountNumber },
-                    { "Destino",         destination.AccountNumber },
-                    { "Tasa Cambio",     rate != 1m ? $"{rate:N4}" : "N/A" },
+                    { "Monto",            $"{request.Amount:N2} {source.Currency}" },
+                    { "Comisión",         $"{commission:N2} {source.Currency}" },
+                    { "Origen",           source.AccountNumber },
+                    { "Destino",          destination.AccountNumber },
+                    { "Tasa Cambio",      rate != 1m ? $"{rate:N4}" : "N/A" },
                     { "Monto Convertido", convertedAmount != request.Amount ? $"{convertedAmount:N2} {destination.Currency}" : "N/A" }
                 });
+
+            _ = SentinelChannel.Writer.TryWrite(new TransactionEvent(
+                TransactionId:     transaction.Id,
+                TenantId:          _tenantContext.TenantId,
+                TenantSlug:        _tenantContext.TenantSlug,
+                AccountId:         source.Id,
+                AccountNumber:     source.AccountNumber,
+                TransactionType:   "transfer",
+                Amount:            request.Amount,
+                Currency:          source.Currency.ToString(),
+                TenantMainCurrency: tenant.MainCurrency.ToString(),
+                UserAvgAmount24h:  (decimal)avgAmount,
+                UserTxCount24h:    recentTxs.Count,
+                UserCurrencies24h: currencies,
+                HourOfDay:         DateTime.UtcNow.Hour,
+                WebhookMessageId:  discordMsgId ?? "",
+                WebhookChannelId:  "",
+                CreatedAt:         DateTime.UtcNow));
 
             return _mapper.Map<TransactionResponse>(transaction);
         }

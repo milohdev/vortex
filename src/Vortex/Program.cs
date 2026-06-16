@@ -16,6 +16,7 @@ using Vortex.Mappings;
 using Microsoft.OpenApi;
 using Vortex.Filters;
 using Vortex.Middlewares;
+using Vortex.Analytics;
 using Vortex.Services;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
@@ -128,6 +129,10 @@ builder.Services.AddScoped<RedisIdempotencyService>();
 builder.Services.AddHttpClient<WebhookService>();
 builder.Services.AddHttpClient<IEmailService, EmailService>();
 builder.Services.AddHttpClient<IDiscordNotificationService, DiscordNotificationService>();
+
+// ── Sentinel AI ───────────────────────────────────────────────────────────────
+builder.Services.AddSingleton<GeminiRiskAnalyzer>();
+builder.Services.AddHostedService<SentinelBackgroundService>();
 
 // ── Validators & AutoMapper ───────────────────────────────────────────────────
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();

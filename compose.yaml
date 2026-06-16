@@ -69,6 +69,7 @@ services:
       Jwt__Secret: ${JWT_SECRET}
       Resend__ApiKey: ${Resend__ApiKey}
       Discord__WebhookUrl: ${Discord__WebhookUrl}
+      Gemini__ApiKey: ${Gemini__ApiKey}
     depends_on:
       postgres:
         condition: service_healthy

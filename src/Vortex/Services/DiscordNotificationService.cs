@@ -15,9 +15,9 @@ public class DiscordNotificationService : IDiscordNotificationService
         _webhookUrl = config["Discord:WebhookUrl"] ?? "";
     }
 
-    public async Task SendAsync(string title, string description, int color, Dictionary<string, string>? fields = null)
+    public async Task<string?> SendAsync(string title, string description, int color, Dictionary<string, string>? fields = null)
     {
-        if (string.IsNullOrEmpty(_webhookUrl)) return;
+        if (string.IsNullOrEmpty(_webhookUrl)) return null;
 
         try
         {
@@ -41,8 +41,19 @@ public class DiscordNotificationService : IDiscordNotificationService
 
             var json    = JsonSerializer.Serialize(payload);
             var content = new StringContent(json, Encoding.UTF8, "application/json");
-            await _httpClient.PostAsync(_webhookUrl, content);
+
+            // ?wait=true makes Discord return the message object (with its id)
+            var response = await _httpClient.PostAsync(_webhookUrl + "?wait=true", content);
+            if (response.IsSuccessStatusCode)
+            {
+                var body = await response.Content.ReadAsStringAsync();
+                using var doc = JsonDocument.Parse(body);
+                if (doc.RootElement.TryGetProperty("id", out var idProp))
+                    return idProp.GetString();
+            }
         }
         catch { }
+
+        return null;
     }
 }
