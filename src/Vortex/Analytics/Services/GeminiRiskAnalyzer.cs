@@ -36,7 +36,7 @@ public class GeminiRiskAnalyzer
 
             var json    = JsonSerializer.Serialize(requestBody);
             var content = new StringContent(json, Encoding.UTF8, "application/json");
-            var url     = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={_apiKey}";
+            var url     = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={_apiKey}";
 
             _logger.LogWarning("[Gemini] Enviando request para transacción {Id}", evt.TransactionId);
 
