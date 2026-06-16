@@ -28,6 +28,22 @@ CREATE TABLE tenants (
     CONSTRAINT uq_tenants_slug UNIQUE (slug)
 );
 
+CREATE TABLE IF NOT EXISTS cross_tenant_transfers (
+    id                UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
+    source_tenant_id  UUID          NOT NULL,
+    source_account_id UUID          NOT NULL,
+    dest_tenant_id    UUID          NOT NULL,
+    dest_account_number VARCHAR(50) NOT NULL,
+    amount            DECIMAL(18,2) NOT NULL,
+    source_currency   VARCHAR(10)   NOT NULL,
+    dest_currency     VARCHAR(10)   NOT NULL,
+    exchange_rate     DECIMAL(18,6) NULL,
+    commission        DECIMAL(18,2) NULL,
+    status            VARCHAR(20)   NOT NULL DEFAULT 'success',
+    description       TEXT          NULL,
+    created_at        TIMESTAMP     NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE platform_admins (
     id             UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     email          VARCHAR(150) NOT NULL,

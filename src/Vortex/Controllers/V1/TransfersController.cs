@@ -37,4 +37,24 @@ public class TransfersController : ControllerBase
         var result = await _service.TransferAsync(CurrentUserId, request, idempotencyKey, correlationId);
         return Ok(ApiResponse<TransactionResponse>.Ok(result));
     }
+
+    /// <summary>
+    /// Executes a transfer from an account in this tenant to an account in a different tenant.
+    /// Applies commission and exchange rate from the source tenant.
+    /// </summary>
+    [HttpPost("cross-tenant")]
+    public async Task<IActionResult> CrossTenantTransfer([FromBody] CrossTenantTransferRequest request)
+    {
+        var idempotencyKeyStr = Request.Headers["Idempotency-Key"].FirstOrDefault() ?? "";
+        if (!Guid.TryParse(idempotencyKeyStr, out var idempotencyKey))
+            return BadRequest(ApiResponse<object>.Fail(
+                "INVALID_IDEMPOTENCY_KEY", "Idempotency-Key header must be a valid UUID."));
+
+        var correlationId = Guid.TryParse(
+            HttpContext.Items["CorrelationId"]?.ToString(), out var cid)
+            ? cid : Guid.NewGuid();
+
+        var result = await _service.CrossTenantTransferAsync(CurrentUserId, request, idempotencyKey, correlationId);
+        return Ok(ApiResponse<CrossTenantTransferResponse>.Ok(result));
+    }
 }

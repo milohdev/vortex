@@ -104,6 +104,40 @@ public static class EmailTemplates
         </div>
         """;
 
+    public static string CrossTenantTransferSent(string firstName, decimal amount, string currency, decimal commission, decimal totalDebit, decimal newBalance, string destAccount, string destBankName) => $"""
+        <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #f8fafc; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">
+            {Header("#7c3aed, #a855f7", "Transferencia Cross-Tenant Enviada 🌐", $"Hola, {firstName}")}
+            <div style="padding: 32px;">
+                <p style="color: #475569; line-height: 1.6; margin-top: 0;">Tu transferencia interbancaria ha sido procesada exitosamente:</p>
+                {FinancialTable(
+                    ("💰 Monto enviado",     $"{amount:N2} {currency}"),
+                    ("📋 Comisión",          $"{commission:N2} {currency}"),
+                    ("⚖️ Total debitado",    $"{totalDebit:N2} {currency}"),
+                    ("🏦 Banco destino",     destBankName),
+                    ("💳 Cuenta destino",    destAccount),
+                    ("📊 Nuevo saldo",       $"{newBalance:N2} {currency}")
+                )}
+            </div>
+            {Footer}
+        </div>
+        """;
+
+    public static string CrossTenantTransferReceived(string firstName, decimal amount, string currency, decimal newBalance, string sourceAccount, string sourceBankName) => $"""
+        <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #f8fafc; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">
+            {Header("#7c3aed, #a855f7", "Transferencia Interbancaria Recibida 🌐", $"Hola, {firstName}")}
+            <div style="padding: 32px;">
+                <p style="color: #475569; line-height: 1.6; margin-top: 0;">Has recibido una transferencia desde otro banco:</p>
+                {FinancialTable(
+                    ("💰 Monto recibido",  $"{amount:N2} {currency}"),
+                    ("🏦 Banco origen",    sourceBankName),
+                    ("💳 Desde cuenta",    sourceAccount),
+                    ("📊 Nuevo saldo",     $"{newBalance:N2} {currency}")
+                )}
+            </div>
+            {Footer}
+        </div>
+        """;
+
     public static string TransferReceived(string firstName, decimal amount, string currency, decimal newBalance, string sourceAccount) => $"""
         <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #f8fafc; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">
             {Header("#16a34a, #22c55e", "Transferencia Recibida ✅", $"Hola, {firstName}")}

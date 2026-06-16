@@ -12,30 +12,33 @@ namespace Vortex.Services;
 
 public class TransactionService : ITransactionService
 {
-    private readonly TenantDbContext _db;
-    private readonly ITenantContext  _tenantContext;
-    private readonly VortexDbContext _centralDb;
-    private readonly WebhookService  _webhook;
-    private readonly IMapper         _mapper;
-    private readonly IEmailService   _email;
+    private readonly TenantDbContext       _db;
+    private readonly ITenantContext        _tenantContext;
+    private readonly VortexDbContext       _centralDb;
+    private readonly TenantDataSourceCache _dataSourceCache;
+    private readonly WebhookService        _webhook;
+    private readonly IMapper               _mapper;
+    private readonly IEmailService         _email;
     private readonly IDiscordNotificationService _discord;
 
     public TransactionService(
-        TenantDbContext db,
-        ITenantContext  tenantContext,
-        VortexDbContext centralDb,
-        WebhookService  webhook,
-        IMapper         mapper,
-        IEmailService   email,
+        TenantDbContext       db,
+        ITenantContext        tenantContext,
+        VortexDbContext       centralDb,
+        TenantDataSourceCache dataSourceCache,
+        WebhookService        webhook,
+        IMapper               mapper,
+        IEmailService         email,
         IDiscordNotificationService discord)
     {
-        _db            = db;
-        _tenantContext = tenantContext;
-        _centralDb     = centralDb;
-        _webhook       = webhook;
-        _mapper        = mapper;
-        _email         = email;
-        _discord       = discord;
+        _db              = db;
+        _tenantContext   = tenantContext;
+        _centralDb       = centralDb;
+        _dataSourceCache = dataSourceCache;
+        _webhook         = webhook;
+        _mapper          = mapper;
+        _email           = email;
+        _discord         = discord;
     }
 
     public async Task<TransactionResponse> DepositAsync(
@@ -292,6 +295,231 @@ public class TransactionService : ITransactionService
             await dbTxn.RollbackAsync();
             throw;
         }
+    }
+
+    public async Task<CrossTenantTransferResponse> CrossTenantTransferAsync(
+        Guid userId, CrossTenantTransferRequest request, Guid idempotencyKey, Guid correlationId)
+    {
+        // 1. Validate source account belongs to calling user
+        var sourceAccount = await _db.Accounts.FindAsync(request.SourceAccountId)
+            ?? throw new NotFoundException("Source account", request.SourceAccountId);
+
+        if (sourceAccount.UserId != userId)
+            throw new UnauthorizedTenantException("Access denied to the source account.");
+
+        if (sourceAccount.Status != AccountStatus.Active)
+            throw new InactiveAccountException("Source account is not active.");
+
+        var sourceTenant = await GetTenantConfigAsync();
+
+        if (request.Amount > sourceTenant.MaxTransactionLimit)
+            throw new DomainException($"Amount exceeds the maximum transaction limit of {sourceTenant.MaxTransactionLimit}.");
+
+        // 2. Find destination tenant by slug in central DB
+        var destTenant = await _centralDb.Tenants
+            .FirstOrDefaultAsync(t => t.Slug.ToLower() == request.DestTenantSlug.ToLower() && t.IsActive)
+            ?? throw new NotFoundException($"Tenant '{request.DestTenantSlug}' not found or inactive.");
+
+        if (destTenant.Id == _tenantContext.TenantId)
+            throw new DomainException("SAME_TENANT: Use the regular transfer endpoint for same-tenant transfers.");
+
+        // 3. Create dynamic TenantDbContext for destination tenant
+        var destDataSource = _dataSourceCache.GetOrCreate(destTenant.ConnectionString);
+        var destOpts = new DbContextOptionsBuilder<TenantDbContext>().UseNpgsql(destDataSource).Options;
+        await using var destDb = new TenantDbContext(destOpts);
+
+        // 4. Find destination account by account number
+        var destAccount = await destDb.Accounts
+            .FirstOrDefaultAsync(a => a.AccountNumber == request.DestAccountNumber)
+            ?? throw new NotFoundException($"Account '{request.DestAccountNumber}' not found in tenant '{request.DestTenantSlug}'.");
+
+        if (destAccount.Status == AccountStatus.Blocked)
+            throw new DomainException("DESTINATION_ACCOUNT_BLOCKED: The destination account has been permanently blocked.");
+
+        if (destAccount.Status != AccountStatus.Active)
+            throw new DomainException("DESTINATION_ACCOUNT_INACTIVE: The destination account is inactive and cannot receive funds.");
+
+        // 5. Calculate commission from source tenant
+        var commission = sourceTenant.CommissionType switch
+        {
+            CommissionType.Fixed      => sourceTenant.CommissionValue,
+            CommissionType.Percentage => request.Amount * (sourceTenant.CommissionValue / 100m),
+            _                         => 0m
+        };
+        var totalDebit = request.Amount + commission;
+
+        if (sourceAccount.Balance < totalDebit)
+            throw new InsufficientFundsException(
+                $"Insufficient funds. Required: {totalDebit:F2}, Available: {sourceAccount.Balance:F2}.");
+
+        // 6. Apply exchange rate if currencies differ (using source tenant rates)
+        decimal rate            = 1m;
+        decimal convertedAmount = request.Amount;
+        var     srcCurrency     = sourceAccount.Currency;
+        var     destCurrency    = destAccount.Currency;
+
+        if (srcCurrency != destCurrency)
+        {
+            var rateEntry = sourceTenant.ExchangeRates.FirstOrDefault(r =>
+                r.From == srcCurrency.ToString() && r.To == destCurrency.ToString())
+                ?? throw new DomainException(
+                    $"EXCHANGE_RATE_NOT_FOUND: No rate configured for {srcCurrency} → {destCurrency}.");
+
+            rate            = rateEntry.Rate;
+            convertedAmount = request.Amount * rate;
+        }
+
+        // 7. Debit source account (in source tenant DB)
+        using var srcTxn = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            sourceAccount.Balance   -= totalDebit;
+            sourceAccount.UpdatedAt  = DateTime.UtcNow;
+
+            _db.Transactions.Add(BuildTransaction(
+                type:             TransactionType.Transfer,
+                sourceAccountId:  sourceAccount.Id,
+                destAccountId:    null,
+                amount:           request.Amount,
+                originalCurrency: srcCurrency,
+                commission:       commission,
+                exchangeRate:     rate,
+                convertedAmount:  convertedAmount,
+                destCurrency:     destCurrency,
+                idempotencyKey:   idempotencyKey,
+                correlationId:    correlationId,
+                description:      request.Description));
+
+            await _db.SaveChangesAsync();
+            await srcTxn.CommitAsync();
+        }
+        catch
+        {
+            await srcTxn.RollbackAsync();
+            throw;
+        }
+
+        // 8. Credit destination account (in destination tenant DB)
+        using var destTxn = await destDb.Database.BeginTransactionAsync();
+        try
+        {
+            destAccount.Balance   += convertedAmount;
+            destAccount.UpdatedAt  = DateTime.UtcNow;
+
+            destDb.Transactions.Add(new Transaction
+            {
+                Id               = Guid.NewGuid(),
+                Type             = TransactionType.Transfer,
+                SourceAccountId  = null,
+                DestAccountId    = destAccount.Id,
+                OriginalAmount   = convertedAmount,
+                OriginalCurrency = destCurrency,
+                Commission       = 0m,
+                ExchangeRate     = rate,
+                ConvertedAmount  = convertedAmount,
+                DestCurrency     = destCurrency,
+                Status           = TransactionStatus.Success,
+                Description      = request.Description,
+                IdempotencyKey   = Guid.NewGuid().ToString(),
+                CorrelationId    = correlationId.ToString(),
+                CreatedAt        = DateTime.UtcNow
+            });
+
+            await destDb.SaveChangesAsync();
+            await destTxn.CommitAsync();
+        }
+        catch (Exception ex)
+        {
+            await destTxn.RollbackAsync();
+            // Source was already debited — alert via Discord so ops can compensate manually
+            _ = _discord.SendAsync(
+                "⚠️ Cross-Tenant Credit Failed — Manual Intervention Required",
+                $"Source account {sourceAccount.AccountNumber} was debited {totalDebit:N2} {srcCurrency} but credit to {request.DestAccountNumber} at {request.DestTenantSlug} FAILED: {ex.Message}",
+                0xFF0000,
+                new Dictionary<string, string>
+                {
+                    { "CorrelationId", correlationId.ToString() },
+                    { "Monto",         $"{totalDebit:N2} {srcCurrency}" },
+                    { "Origen",        sourceAccount.AccountNumber },
+                    { "Destino",       request.DestAccountNumber }
+                });
+            throw new DomainException("CROSS_TENANT_CREDIT_FAILED: Transfer debited from source but credit to destination failed. Our team has been notified.");
+        }
+
+        // 9. Record in central DB
+        var record = new CrossTenantTransfer
+        {
+            Id                = Guid.NewGuid(),
+            SourceTenantId    = _tenantContext.TenantId,
+            SourceAccountId   = sourceAccount.Id,
+            DestTenantId      = destTenant.Id,
+            DestAccountNumber = destAccount.AccountNumber,
+            Amount            = request.Amount,
+            SourceCurrency    = srcCurrency.ToString(),
+            DestCurrency      = destCurrency.ToString(),
+            ExchangeRate      = rate != 1m ? rate : null,
+            Commission        = commission > 0m ? commission : null,
+            Status            = "success",
+            Description       = request.Description,
+            CreatedAt         = DateTime.UtcNow
+        };
+
+        _centralDb.CrossTenantTransfers.Add(record);
+        await _centralDb.SaveChangesAsync();
+
+        // 10. Notify both parties
+        var srcUser = await _db.Users.FindAsync(sourceAccount.UserId);
+        if (srcUser is not null)
+            _ = _email.SendAsync(
+                srcUser.Email,
+                "Transferencia interbancaria enviada",
+                EmailTemplates.CrossTenantTransferSent(
+                    srcUser.FirstName, request.Amount, srcCurrency.ToString(),
+                    commission, totalDebit, sourceAccount.Balance,
+                    destAccount.AccountNumber, destTenant.Name));
+
+        var destUser = await destDb.Users.FindAsync(destAccount.UserId);
+        if (destUser is not null)
+            _ = _email.SendAsync(
+                destUser.Email,
+                "Transferencia interbancaria recibida",
+                EmailTemplates.CrossTenantTransferReceived(
+                    destUser.FirstName, convertedAmount, destCurrency.ToString(),
+                    destAccount.Balance, sourceAccount.AccountNumber, sourceTenant.Name));
+
+        _ = _discord.SendAsync(
+            "🌐 Transferencia Cross-Tenant Completada",
+            "Transferencia interbancaria procesada exitosamente.",
+            0x7C3AED,
+            new Dictionary<string, string>
+            {
+                { "Banco Origen",     sourceTenant.Name },
+                { "Banco Destino",    destTenant.Name },
+                { "Monto",            $"{request.Amount:N2} {srcCurrency}" },
+                { "Comisión",         $"{commission:N2} {srcCurrency}" },
+                { "Tasa de Cambio",   rate != 1m ? $"{rate:N6}" : "N/A" },
+                { "Monto Convertido", rate != 1m ? $"{convertedAmount:N2} {destCurrency}" : "N/A" },
+                { "Cuenta Destino",   destAccount.AccountNumber }
+            });
+
+        return new CrossTenantTransferResponse
+        {
+            Id               = record.Id,
+            Type             = "cross_tenant_transfer",
+            SourceAccountId  = sourceAccount.Id,
+            DestAccountId    = null,
+            OriginalAmount   = request.Amount,
+            OriginalCurrency = srcCurrency,
+            ConvertedAmount  = rate != 1m ? convertedAmount : null,
+            DestCurrency     = destCurrency,
+            ExchangeRate     = rate != 1m ? rate : null,
+            Commission       = commission,
+            Status           = "success",
+            Description      = request.Description,
+            CreatedAt        = record.CreatedAt,
+            DestTenantName   = destTenant.Name,
+            DestAccountNumber = destAccount.AccountNumber
+        };
     }
 
     // ── Historia ─────────────────────────────────────────────────────────────
