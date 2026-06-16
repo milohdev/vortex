@@ -11,11 +11,13 @@ namespace Vortex.Services;
 
 public class CorrespondentService : ICorrespondentService
 {
-    private readonly TenantDbContext _db;
+    private readonly TenantDbContext              _db;
+    private readonly IDiscordNotificationService  _discord;
 
-    public CorrespondentService(TenantDbContext db)
+    public CorrespondentService(TenantDbContext db, IDiscordNotificationService discord)
     {
-        _db = db;
+        _db      = db;
+        _discord = discord;
     }
 
     public async Task<CorrespondentCodeResponse> GenerateCodeAsync(Guid userId, GenerateCodeRequest request)
@@ -92,6 +94,7 @@ public class CorrespondentService : ICorrespondentService
     public async Task<TransactionResponse> ProcessCodeAsync(Guid cajeroId, ProcessCodeRequest request)
     {
         var code = await _db.CorrespondentCodes
+            .Include(c => c.User)
             .Include(c => c.Account)
             .FirstOrDefaultAsync(c => c.Pin == request.Pin && !c.IsUsed && c.ExpiresAt > DateTime.UtcNow)
             ?? throw new NotFoundException("Code", request.Pin);
@@ -136,6 +139,23 @@ public class CorrespondentService : ICorrespondentService
 
         _db.Transactions.Add(transaction);
         await _db.SaveChangesAsync();
+
+        var cajeroUser = await _db.Users.FindAsync(cajeroId);
+        var isDeposit  = code.Type == "deposit";
+        _ = _discord.SendAsync(
+            isDeposit ? "💰 Depósito por Corresponsal" : "🏧 Retiro por Corresponsal",
+            "Transacción procesada por cajero correspondiente",
+            isDeposit ? 0x16A34A : 0xDC2626,
+            new Dictionary<string, string>
+            {
+                ["Cliente"]   = $"{code.User!.FirstName} {code.User.LastName}".Trim(),
+                ["Cuenta"]    = account.AccountNumber,
+                ["Monto"]     = $"${transaction.OriginalAmount:F2} {transaction.OriginalCurrency}",
+                ["Cajero"]    = cajeroUser != null
+                                    ? $"{cajeroUser.FirstName} {cajeroUser.LastName}".Trim()
+                                    : cajeroId.ToString(),
+                ["PIN usado"] = request.Pin,
+            });
 
         return new TransactionResponse
         {
