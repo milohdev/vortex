@@ -22,7 +22,9 @@ public class AutoMapperProfile : Profile
 
         // ── Accounts (B2) ─────────────────────────────────────────────────────
         CreateMap<Account, AccountResponse>()
-            .ForMember(d => d.Status, o => o.MapFrom(s => s.Status.ToString().ToLower()));
+            .ForMember(d => d.Status,     o => o.MapFrom(s => s.Status.ToString().ToLower()))
+            .ForMember(d => d.HolderName, o => o.MapFrom(s =>
+                s.User != null ? $"{s.User.FirstName} {s.User.LastName}".Trim() : (string?)null));
 
         // ── Transactions (B2) ─────────────────────────────────────────────────
         CreateMap<Transaction, TransactionResponse>()

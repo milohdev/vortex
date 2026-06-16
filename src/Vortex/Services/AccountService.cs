@@ -64,7 +64,9 @@ public class AccountService : IAccountService
     public async Task<IEnumerable<AccountResponse>> GetAccountsAsync(Guid requestingUserId, bool isAdmin)
     {
         var query = _db.Accounts.AsNoTracking();
-        if (!isAdmin)
+        if (isAdmin)
+            query = query.Include(a => a.User);
+        else
             query = query.Where(a => a.UserId == requestingUserId);
 
         var accounts = await query.OrderBy(a => a.CreatedAt).ToListAsync();
