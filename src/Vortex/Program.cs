@@ -134,6 +134,7 @@ builder.Services.AddHttpClient<IDiscordNotificationService, DiscordNotificationS
 // ── Sentinel AI ───────────────────────────────────────────────────────────────
 builder.Services.AddSingleton<RiskAnalyzer>();
 builder.Services.AddHostedService<SentinelBackgroundService>();
+builder.Services.AddScoped<IAssistantService, AssistantService>();
 
 // ── Validators & AutoMapper ───────────────────────────────────────────────────
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();

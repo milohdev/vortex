@@ -16,7 +16,7 @@ public class IdempotencyMiddleware
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private static readonly string[] SkippedPrefixes =
-        ["/api/v1/auth", "/api/v1/platform", "/swagger", "/scalar", "/openapi", "/api/v1/health", "/api/v1/tenants/config"];
+        ["/api/v1/auth", "/api/v1/platform", "/swagger", "/scalar", "/openapi", "/api/v1/health", "/api/v1/tenants/config", "/api/v1/assistant"];
 
     private readonly RequestDelegate        _next;
     private readonly IConnectionMultiplexer _redis;
