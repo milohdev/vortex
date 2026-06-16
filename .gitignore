@@ -483,3 +483,7 @@ $RECYCLE.BIN/
 
 .claude
 CLAUDE.md
+
+# Flutter web build output
+web-dist/*
+!web-dist/.gitkeep
