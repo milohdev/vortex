@@ -132,7 +132,7 @@ builder.Services.AddHttpClient<IEmailService, EmailService>();
 builder.Services.AddHttpClient<IDiscordNotificationService, DiscordNotificationService>();
 
 // ── Sentinel AI ───────────────────────────────────────────────────────────────
-builder.Services.AddSingleton<GeminiRiskAnalyzer>();
+builder.Services.AddSingleton<RiskAnalyzer>();
 builder.Services.AddHostedService<SentinelBackgroundService>();
 
 // ── Validators & AutoMapper ───────────────────────────────────────────────────

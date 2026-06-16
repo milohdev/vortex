@@ -70,6 +70,7 @@ services:
       Resend__ApiKey: ${Resend__ApiKey}
       Discord__WebhookUrl: ${Discord__WebhookUrl}
       Gemini__ApiKey: ${Gemini__ApiKey}
+      Groq__ApiKey: ${Groq__ApiKey}
     depends_on:
       postgres:
         condition: service_healthy
