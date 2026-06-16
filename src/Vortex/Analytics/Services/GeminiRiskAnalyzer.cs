@@ -7,13 +7,15 @@ public record RiskScore(double Score, string Nivel, string Motivo);
 
 public class GeminiRiskAnalyzer
 {
-    private readonly IHttpClientFactory _httpFactory;
-    private readonly string             _apiKey;
+    private readonly IHttpClientFactory          _httpFactory;
+    private readonly string                      _apiKey;
+    private readonly ILogger<GeminiRiskAnalyzer> _logger;
 
-    public GeminiRiskAnalyzer(IHttpClientFactory httpFactory, IConfiguration config)
+    public GeminiRiskAnalyzer(IHttpClientFactory httpFactory, IConfiguration config, ILogger<GeminiRiskAnalyzer> logger)
     {
         _httpFactory = httpFactory;
         _apiKey      = config["Gemini:ApiKey"] ?? "";
+        _logger      = logger;
     }
 
     public async Task<RiskScore> AnalyzeAsync(TransactionEvent evt)
@@ -34,7 +36,7 @@ public class GeminiRiskAnalyzer
 
             var json    = JsonSerializer.Serialize(requestBody);
             var content = new StringContent(json, Encoding.UTF8, "application/json");
-            var url     = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key={_apiKey}";
+            var url     = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={_apiKey}";
 
             using var http     = _httpFactory.CreateClient();
             var       response = await http.PostAsync(url, content);
@@ -43,6 +45,7 @@ public class GeminiRiskAnalyzer
                 return new RiskScore(0.0, "bajo", "Sin respuesta de Gemini");
 
             var body = await response.Content.ReadAsStringAsync();
+            _logger.LogInformation("[Sentinel] Gemini raw response: {Response}", body);
             return ParseGeminiResponse(body);
         }
         catch (Exception ex)
