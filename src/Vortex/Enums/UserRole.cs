@@ -3,5 +3,6 @@ namespace Vortex.Enums;
 public enum UserRole
 {
     Administrador,
-    Cliente
+    Cliente,
+    Cajero
 }

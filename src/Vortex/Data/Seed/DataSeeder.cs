@@ -144,6 +144,15 @@ public class DataSeeder
                     new("10003", Currency.COP, 2_500_000m),
                 ]
             ),
+            new(
+                Email:          "cajero@cooperativa-alfa.com",
+                Password:       "Cajero1234!",
+                FirstName:      "Cajero",
+                LastName:       "Alfa",
+                Role:           UserRole.Cajero,
+                DocumentNumber: "CAJ001",
+                Accounts:       []
+            ),
         ]);
 
         // ── FinTech Beta tenant DB ────────────────────────────────────────────
@@ -182,6 +191,15 @@ public class DataSeeder
                 [
                     new("20003", Currency.USD, 250m),
                 ]
+            ),
+            new(
+                Email:          "cajero@fintech-beta.com",
+                Password:       "Cajero1234!",
+                FirstName:      "Cajero",
+                LastName:       "Beta",
+                Role:           UserRole.Cajero,
+                DocumentNumber: "CAJ002",
+                Accounts:       []
             ),
         ]);
 
