@@ -86,10 +86,10 @@ services:
     container_name: vortex-web
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "3000:80"
     volumes:
-      - ../vortex-mobile/build/web:/usr/share/nginx/html:ro
-      - ../vortex-mobile/nginx-web.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./web-dist:/usr/share/nginx/html:ro
+      - ./nginx-web.conf:/etc/nginx/conf.d/default.conf:ro
     networks:
       - vortex-net
 
