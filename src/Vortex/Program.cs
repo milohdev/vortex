@@ -125,6 +125,7 @@ builder.Services.AddScoped<IAuditService,       AuditService>();
 builder.Services.AddScoped<ITenantService,      TenantService>();
 builder.Services.AddScoped<ITransactionService,    TransactionService>();
 builder.Services.AddScoped<IAuditLogQueryService,  AuditLogQueryService>();
+builder.Services.AddScoped<ICorrespondentService,  CorrespondentService>();
 builder.Services.AddScoped<RedisIdempotencyService>();
 builder.Services.AddHttpClient<WebhookService>();
 builder.Services.AddHttpClient<IEmailService, EmailService>();

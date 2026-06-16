@@ -21,8 +21,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Role)
             .HasColumnName("role")
             .HasConversion(
-                v => v == UserRole.Administrador ? "admin" : "client",
-                v => v == "admin" ? UserRole.Administrador : UserRole.Cliente);
+                v => RoleToString(v),
+                v => StringToRole(v));
         builder.Property(u => u.DocumentNumber).HasColumnName("document_number").IsRequired().HasMaxLength(20);
         builder.HasIndex(u => u.DocumentNumber).IsUnique().HasDatabaseName("uq_users_document_number");
         builder.Property(u => u.IsActive).HasColumnName("is_active").HasDefaultValue(true);
@@ -30,5 +30,19 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.UpdatedAt).HasColumnName("updated_at");
 
         builder.HasMany(u => u.Accounts).WithOne(a => a.User).HasForeignKey(a => a.UserId);
+    }
+
+    private static string RoleToString(UserRole role)
+    {
+        if (role == UserRole.Administrador) return "admin";
+        if (role == UserRole.Cajero)        return "cajero";
+        return "client";
+    }
+
+    private static UserRole StringToRole(string value)
+    {
+        if (value == "admin")  return UserRole.Administrador;
+        if (value == "cajero") return UserRole.Cajero;
+        return UserRole.Cliente;
     }
 }

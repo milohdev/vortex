@@ -111,12 +111,29 @@ CREATE TABLE transactions (
     CONSTRAINT chk_transactions_amount    CHECK (original_amount > 0)
 );
 
-CREATE INDEX ix_accounts_user_id      ON accounts     (user_id);
-CREATE INDEX ix_accounts_status       ON accounts     (status);
-CREATE INDEX ix_transactions_source   ON transactions (source_account_id);
-CREATE INDEX ix_transactions_dest     ON transactions (dest_account_id);
-CREATE INDEX ix_transactions_created  ON transactions (created_at DESC);
-CREATE INDEX ix_transactions_type     ON transactions (type);
+CREATE TABLE correspondent_codes (
+    id          UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
+    pin         VARCHAR(6)    NOT NULL,
+    user_id     UUID          NOT NULL,
+    account_id  UUID          NOT NULL,
+    amount      DECIMAL(18,2) NOT NULL,
+    type        VARCHAR(20)   NOT NULL,
+    is_used     BOOLEAN       NOT NULL DEFAULT false,
+    expires_at  TIMESTAMPTZ   NOT NULL,
+    created_at  TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    CONSTRAINT fk_cc_user    FOREIGN KEY (user_id)    REFERENCES users    (id),
+    CONSTRAINT fk_cc_account FOREIGN KEY (account_id) REFERENCES accounts (id),
+    CONSTRAINT uq_cc_pin     UNIQUE (pin, is_used)
+);
+
+CREATE INDEX ix_accounts_user_id      ON accounts             (user_id);
+CREATE INDEX ix_accounts_status       ON accounts             (status);
+CREATE INDEX ix_transactions_source   ON transactions         (source_account_id);
+CREATE INDEX ix_transactions_dest     ON transactions         (dest_account_id);
+CREATE INDEX ix_transactions_created  ON transactions         (created_at DESC);
+CREATE INDEX ix_transactions_type     ON transactions         (type);
+CREATE INDEX ix_cc_pin                ON correspondent_codes  (pin);
+CREATE INDEX ix_cc_expires            ON correspondent_codes  (expires_at);
 
 -- =============================================
 -- BANKOS_TENANT_FINTECH_BETA
@@ -174,9 +191,26 @@ CREATE TABLE transactions (
     CONSTRAINT chk_transactions_amount    CHECK (original_amount > 0)
 );
 
-CREATE INDEX ix_accounts_user_id      ON accounts     (user_id);
-CREATE INDEX ix_accounts_status       ON accounts     (status);
-CREATE INDEX ix_transactions_source   ON transactions (source_account_id);
-CREATE INDEX ix_transactions_dest     ON transactions (dest_account_id);
-CREATE INDEX ix_transactions_created  ON transactions (created_at DESC);
-CREATE INDEX ix_transactions_type     ON transactions (type);
+CREATE TABLE correspondent_codes (
+    id          UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
+    pin         VARCHAR(6)    NOT NULL,
+    user_id     UUID          NOT NULL,
+    account_id  UUID          NOT NULL,
+    amount      DECIMAL(18,2) NOT NULL,
+    type        VARCHAR(20)   NOT NULL,
+    is_used     BOOLEAN       NOT NULL DEFAULT false,
+    expires_at  TIMESTAMPTZ   NOT NULL,
+    created_at  TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    CONSTRAINT fk_cc_user    FOREIGN KEY (user_id)    REFERENCES users    (id),
+    CONSTRAINT fk_cc_account FOREIGN KEY (account_id) REFERENCES accounts (id),
+    CONSTRAINT uq_cc_pin     UNIQUE (pin, is_used)
+);
+
+CREATE INDEX ix_accounts_user_id      ON accounts             (user_id);
+CREATE INDEX ix_accounts_status       ON accounts             (status);
+CREATE INDEX ix_transactions_source   ON transactions         (source_account_id);
+CREATE INDEX ix_transactions_dest     ON transactions         (dest_account_id);
+CREATE INDEX ix_transactions_created  ON transactions         (created_at DESC);
+CREATE INDEX ix_transactions_type     ON transactions         (type);
+CREATE INDEX ix_cc_pin                ON correspondent_codes  (pin);
+CREATE INDEX ix_cc_expires            ON correspondent_codes  (expires_at);
