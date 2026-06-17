@@ -80,7 +80,32 @@ public class AuthService : IAuthService
 
     public async Task<RegisterResponse> RegisterAsync(RegisterRequest request)
     {
-        var dataSource = _dataSourceCache.GetOrCreate(_tenantContext.ConnectionString);
+        string connectionString;
+        string tenantName;
+
+        if (!string.IsNullOrWhiteSpace(request.Slug))
+        {
+            // Registro público: buscar tenant por slug en la base central
+            var tenant = await _centralDb.Tenants
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Slug.ToLower() == request.Slug.ToLower() && t.IsActive)
+                ?? throw new DomainException("Banco no encontrado o inactivo.");
+
+            connectionString = tenant.ConnectionString;
+            tenantName       = tenant.Name;
+        }
+        else
+        {
+            // Registro admin: tenant resuelto desde el JWT via TenantContext
+            var tenant = await _centralDb.Tenants
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Id == _tenantContext.TenantId);
+
+            connectionString = _tenantContext.ConnectionString;
+            tenantName       = tenant?.Name ?? _tenantContext.TenantSlug;
+        }
+
+        var dataSource = _dataSourceCache.GetOrCreate(connectionString);
         var opts = new DbContextOptionsBuilder<TenantDbContext>().UseNpgsql(dataSource).Options;
         await using var tenantDb = new TenantDbContext(opts);
 
@@ -88,7 +113,7 @@ public class AuthService : IAuthService
             .AnyAsync(u => u.Email.ToLower() == request.Email.ToLower());
 
         if (exists)
-            throw new DomainException("A user with this email already exists.");
+            throw new DomainException("Ya existe un usuario con este correo en este banco.");
 
         var user = new User
         {
@@ -106,22 +131,20 @@ public class AuthService : IAuthService
         tenantDb.Users.Add(user);
         await tenantDb.SaveChangesAsync();
 
-        var tenant = await _centralDb.Tenants.AsNoTracking()
-            .FirstOrDefaultAsync(t => t.Id == _tenantContext.TenantId);
         _ = _email.SendAsync(
             user.Email,
-            $"¡Bienvenido a {tenant?.Name ?? _tenantContext.TenantSlug}!",
-            EmailTemplates.Welcome(user.FirstName, tenant?.Name ?? _tenantContext.TenantSlug, user.Email, request.Password, user.Role.ToString()));
+            $"¡Bienvenido a {tenantName}!",
+            EmailTemplates.Welcome(user.FirstName, tenantName, user.Email, request.Password, user.Role.ToString()));
 
         _ = _discord.SendAsync(
             "👤 Nuevo Usuario Registrado",
             $"{user.FirstName} {user.LastName} se registró.",
-            0x8B5CF6, // morado
+            0x8B5CF6,
             new Dictionary<string, string>
             {
                 { "Email",  user.Email },
                 { "Rol",    user.Role.ToString() },
-                { "Tenant", tenant?.Name ?? _tenantContext.TenantSlug }
+                { "Tenant", tenantName }
             });
 
         return new RegisterResponse
