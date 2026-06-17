@@ -6,6 +6,7 @@ namespace Vortex.Interfaces;
 
 public interface ITenantService
 {
+    Task<List<PublicTenantResponse>> GetPublicTenantsAsync();
     Task<Tenant>            CreateTenantAsync(CreateTenantRequest request);
     Task<TenantConfigResponse> GetConfigAsync();
     Task<PublicTenantConfigResponse> GetPublicConfigAsync();

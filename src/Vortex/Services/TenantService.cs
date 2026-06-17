@@ -79,6 +79,16 @@ public class TenantService : ITenantService
         };
     }
 
+    public async Task<List<PublicTenantResponse>> GetPublicTenantsAsync()
+    {
+        return await _centralDb.Tenants
+            .AsNoTracking()
+            .Where(t => t.IsActive)
+            .OrderBy(t => t.Name)
+            .Select(t => new PublicTenantResponse { Name = t.Name, Slug = t.Slug })
+            .ToListAsync();
+    }
+
     public Task<Tenant>            CreateTenantAsync(CreateTenantRequest request)               => throw new NotImplementedException();
     public Task<TenantConfigResponse> GetConfigAsync()                                           => throw new NotImplementedException();
     public Task UpdateExchangeRatesAsync(IEnumerable<ExchangeRateRequest> rates)                => throw new NotImplementedException();
