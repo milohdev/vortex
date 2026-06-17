@@ -18,11 +18,11 @@ public class EmailService : IEmailService
 
     public async Task SendAsync(string to, string subject, string htmlBody)
     {
-        var smtpHost = _config["Email__SmtpHost"];
-        var smtpUser = _config["Email__SmtpUser"];
-        var smtpPass = _config["Email__SmtpPassword"];
+        var host     = _config["Email:SmtpHost"];
+        var user     = _config["Email:SmtpUser"];
+        var password = _config["Email:SmtpPassword"];
 
-        if (string.IsNullOrEmpty(smtpHost) || string.IsNullOrEmpty(smtpUser) || string.IsNullOrEmpty(smtpPass))
+        if (string.IsNullOrEmpty(host) || string.IsNullOrEmpty(user) || string.IsNullOrEmpty(password))
         {
             _logger.LogWarning("[EmailService] SMTP no configurado — email a {To} omitido", to);
             return;
@@ -31,18 +31,18 @@ public class EmailService : IEmailService
         try
         {
             var message = new MimeMessage();
-            message.From.Add(new MailboxAddress("Vortex BankOS", _config["Email__From"] ?? smtpUser));
+            message.From.Add(new MailboxAddress("Vortex BankOS", _config["Email:From"] ?? user));
             message.To.Add(MailboxAddress.Parse(to));
             message.Subject = subject;
             message.Body = new BodyBuilder { HtmlBody = htmlBody }.ToMessageBody();
 
             using var client = new SmtpClient();
             await client.ConnectAsync(
-                smtpHost,
-                int.Parse(_config["Email__SmtpPort"] ?? "587"),
+                host,
+                int.Parse(_config["Email:SmtpPort"] ?? "587"),
                 SecureSocketOptions.StartTls
             );
-            await client.AuthenticateAsync(smtpUser, smtpPass);
+            await client.AuthenticateAsync(user, password);
             await client.SendAsync(message);
             await client.DisconnectAsync(true);
 
