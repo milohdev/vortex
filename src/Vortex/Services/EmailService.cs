@@ -1,45 +1,56 @@
-using System.Text.Json;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using MimeKit;
 using Vortex.Interfaces;
 
 namespace Vortex.Services;
 
 public class EmailService : IEmailService
 {
-    private readonly HttpClient _httpClient;
-    private readonly string     _apiKey;
+    private readonly IConfiguration _config;
+    private readonly ILogger<EmailService> _logger;
 
-    public EmailService(HttpClient httpClient, IConfiguration config)
+    public EmailService(IConfiguration config, ILogger<EmailService> logger)
     {
-        _httpClient = httpClient;
-        _apiKey     = config["Resend:ApiKey"] ?? "";
+        _config = config;
+        _logger = logger;
     }
 
     public async Task SendAsync(string to, string subject, string htmlBody)
     {
-        Console.WriteLine($"[EmailService] Sending email to {to}, subject: {subject}");
+        var smtpHost = _config["Email__SmtpHost"];
+        var smtpUser = _config["Email__SmtpUser"];
+        var smtpPass = _config["Email__SmtpPassword"];
 
-        if (string.IsNullOrEmpty(_apiKey)) return;
+        if (string.IsNullOrEmpty(smtpHost) || string.IsNullOrEmpty(smtpUser) || string.IsNullOrEmpty(smtpPass))
+        {
+            _logger.LogWarning("[EmailService] SMTP no configurado — email a {To} omitido", to);
+            return;
+        }
 
         try
         {
-            var request = new HttpRequestMessage(HttpMethod.Post, "https://api.resend.com/emails");
-            request.Headers.Add("Authorization", $"Bearer {_apiKey}");
-            request.Content = new StringContent(
-                JsonSerializer.Serialize(new
-                {
-                    from    = "Vortex BankOS <onboarding@resend.dev>",
-                    to      = new[] { to },
-                    subject,
-                    html    = htmlBody
-                }),
-                System.Text.Encoding.UTF8,
-                "application/json"
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress("Vortex BankOS", _config["Email__From"] ?? smtpUser));
+            message.To.Add(MailboxAddress.Parse(to));
+            message.Subject = subject;
+            message.Body = new BodyBuilder { HtmlBody = htmlBody }.ToMessageBody();
+
+            using var client = new SmtpClient();
+            await client.ConnectAsync(
+                smtpHost,
+                int.Parse(_config["Email__SmtpPort"] ?? "587"),
+                SecureSocketOptions.StartTls
             );
-            await _httpClient.SendAsync(request);
+            await client.AuthenticateAsync(smtpUser, smtpPass);
+            await client.SendAsync(message);
+            await client.DisconnectAsync(true);
+
+            _logger.LogInformation("[EmailService] Email enviado a {To}", to);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[EmailService] Error sending email to {to}: {ex.Message}");
+            _logger.LogError(ex, "[EmailService] Error enviando email a {To}", to);
         }
     }
 }
