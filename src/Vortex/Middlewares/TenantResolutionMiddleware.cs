@@ -21,7 +21,8 @@ public class TenantResolutionMiddleware
             || path.StartsWith("/openapi", StringComparison.OrdinalIgnoreCase)
             || path.Equals("/api/v1/auth/login", StringComparison.OrdinalIgnoreCase)
             || path.StartsWith("/api/v1/health", StringComparison.OrdinalIgnoreCase)
-            || path.StartsWith("/api/v1/platform", StringComparison.OrdinalIgnoreCase))
+            || path.StartsWith("/api/v1/platform", StringComparison.OrdinalIgnoreCase)
+            || path.Equals("/api/v1/tenants/public", StringComparison.OrdinalIgnoreCase))
         {
             await _next(context);
             return;
