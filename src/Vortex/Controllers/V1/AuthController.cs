@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Vortex.DTOs.Request;
 using Vortex.DTOs.Response;
+using Vortex.Enums;
 using Vortex.Interfaces;
 
 namespace Vortex.Controllers.V1;
@@ -25,10 +26,20 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
-    [Authorize]
+    [AllowAnonymous]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
-        if (!IsAdmin) return Forbid();
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            // Flujo admin: solo administradores pueden crear usuarios con cualquier rol
+            if (!IsAdmin) return Forbid();
+        }
+        else
+        {
+            // Flujo público: siempre se crea como Cliente, slug obligatorio
+            request.Role = UserRole.Cliente;
+        }
+
         var result = await _authService.RegisterAsync(request);
         return Ok(ApiResponse<RegisterResponse>.Ok(result));
     }

@@ -4,6 +4,7 @@ namespace Vortex.DTOs.Request;
 
 public class RegisterRequest
 {
+    public string? Slug { get; set; }         // requerido en registro público; null en flujo admin
     public string Email { get; set; } = default!;
     public string Password { get; set; } = default!;
     public string FirstName { get; set; } = default!;
