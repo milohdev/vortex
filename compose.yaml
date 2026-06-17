@@ -67,10 +67,14 @@ services:
       ConnectionStrings__Mongo: "mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017/${MONGO_DB}?authSource=admin"
       Mongo__Database: ${MONGO_DB}
       Jwt__Secret: ${JWT_SECRET}
-      Resend__ApiKey: ${Resend__ApiKey}
       Discord__WebhookUrl: ${Discord__WebhookUrl}
       Gemini__ApiKey: ${Gemini__ApiKey}
       Groq__ApiKey: ${Groq__ApiKey}
+      Email__SmtpHost: smtp.gmail.com
+      Email__SmtpPort: 587
+      Email__From: juanfe13q@gmail.com
+      Email__SmtpUser: juanfe13q@gmail.com
+      Email__SmtpPassword: ${Email__SmtpPassword}
     depends_on:
       postgres:
         condition: service_healthy

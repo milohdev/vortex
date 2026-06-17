@@ -128,7 +128,7 @@ builder.Services.AddScoped<IAuditLogQueryService,  AuditLogQueryService>();
 builder.Services.AddScoped<ICorrespondentService,  CorrespondentService>();
 builder.Services.AddScoped<RedisIdempotencyService>();
 builder.Services.AddHttpClient<WebhookService>();
-builder.Services.AddHttpClient<IEmailService, EmailService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddHttpClient<IDiscordNotificationService, DiscordNotificationService>();
 
 // ── Sentinel AI ───────────────────────────────────────────────────────────────
